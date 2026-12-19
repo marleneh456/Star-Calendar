@@ -102,3 +102,35 @@
 .event-category{font-size:10px;font-weight:750;color:#4b4267;overflow-wrap:anywhere}
 .event-time{font-weight:600;overflow-wrap:anywhere}
 #event-form .field-help{font-weight:400;line-height:1.45}
+
+/* iOS WebKit can paint native date/time controls wider than their CSS width.
+   The wrapper owns the visible border and dimensions. The picker is placed
+   inside it, outside normal intrinsic sizing, while remaining directly tappable. */
+#event-form .native-picker-box{
+  display:block;position:relative;box-sizing:border-box;
+  width:100%;max-width:100%;min-width:0;min-inline-size:0;
+  height:40px;overflow:hidden;border:1px solid #cfcadd;
+  border-radius:8px;background:#fff;
+}
+#event-form .native-picker-box > input:is([type="date"],[type="time"]){
+  position:absolute;inset:0;display:block;box-sizing:border-box;
+  width:100% !important;min-width:0 !important;max-width:100% !important;
+  inline-size:100% !important;min-inline-size:0 !important;max-inline-size:100% !important;
+  height:100%;margin:0;padding:0 10px;border:0;border-radius:0;background:transparent;
+  -webkit-appearance:none;appearance:none;
+}
+#event-form .native-picker-box:focus-within{outline:3px solid #9c84f8;outline-offset:2px}
+#event-form .native-picker-box > input:focus-visible{outline:none}
+#event-form .native-picker-box input::-webkit-date-and-time-value{
+  min-width:0;max-width:100%;margin:0;text-align:left;
+}
+#event-form .native-picker-box input::-webkit-datetime-edit{
+  min-width:0;max-width:100%;padding:0;
+}
+@media screen and (max-width:700px){
+  #event-form{width:100%;box-sizing:border-box}
+  #event-form label{width:100%;grid-template-columns:minmax(0,1fr)}
+  #event-form .native-picker-box{height:44px}
+  #event-form input:not([type="file"]):not([type="date"]):not([type="time"]),
+  #event-form select{height:44px;box-sizing:border-box}
+}
