@@ -1,6 +1,6 @@
 'use strict';
 // Local reminders run only while the page is open. No server or network is used.
-const reminderPresets=['none','0','5','15','30','60','120','1440'];
+const reminderPresets=['none','0','5','10','15','30','60','120','1440'];
 const reminderStorageKey='star-calendar-reminder-state-v1';
 const soundStorageKey='star-calendar-reminder-sound-v1';
 function storageRead(k,fallback){try{const v=localStorage.getItem(k);return v===null?fallback:JSON.parse(v);}catch{return fallback;}}
@@ -16,6 +16,7 @@ function populateReminderFields(event){
  $('event-reminder').value=reminderPresets.includes(val)?val:'custom';
  if(!reminderPresets.includes(val))$('custom-reminder').value=val;
  else $('custom-reminder').value='30';
+ populateDuration(eDuration(event));
  refreshReminderFields();
 }
 function refreshReminderFields(){
@@ -25,11 +26,56 @@ function refreshReminderFields(){
  $('custom-reminder-field').hidden=!custom||!timed;
  $('custom-reminder').disabled=!custom||!timed;
  $('custom-reminder').required=custom&&timed;
- $('reminder-help').textContent=timed?'Reminders use your device’s local time. Keep the calendar open.':'Choose an event time to enable reminders.';
+ $('reminder-help').textContent=timed?'Enter the actual event start above. The reminder is calculated separately.':'Choose an event start time to enable reminders.';
+ refreshDurationFields();refreshTimingPreview();
 }
 $('event-time').addEventListener('input',refreshReminderFields);
 $('event-time').addEventListener('change',refreshReminderFields);
 $('event-reminder').addEventListener('change',refreshReminderFields);
+$('custom-reminder').addEventListener('input',refreshTimingPreview);
+$('event-date').addEventListener('input',refreshTimingPreview);
+$('event-date').addEventListener('change',refreshTimingPreview);
+const durationPresets=['none','15','30','45','60','90','120'];
+// Preserve durations synced by the earlier version, but new events have no duration by default.
+function eDuration(e){
+ if(!e?.time)return null;
+ if(Object.hasOwn(e,'durationMinutes'))return Number.isFinite(e.durationMinutes)&&e.durationMinutes>0?Math.round(e.durationMinutes):null;
+ return Number.isFinite(e.googleDuration)&&e.googleDuration>0?Math.round(e.googleDuration):null;
+}
+function populateDuration(minutes){
+ const val=minutes===null?'none':String(minutes);
+ $('event-duration').value=durationPresets.includes(val)?val:'custom';
+ $('custom-duration').value=durationPresets.includes(val)?'30':val;
+}
+function refreshDurationFields(){
+ const timed=!!$('event-time').value,custom=$('event-duration').value==='custom';
+ $('event-duration').disabled=!timed;
+ $('custom-duration-field').hidden=!timed||!custom;
+ $('custom-duration').disabled=!timed||!custom;
+ $('custom-duration').required=timed&&custom;
+}
+function readDurationField(){
+ if(!$('event-time').value||$('event-duration').value==='none')return null;
+ const raw=$('event-duration').value==='custom'?$('custom-duration').value:$('event-duration').value,n=Number(raw);
+ return raw.trim()!==''&&Number.isInteger(n)&&n>=1&&n<=10080?n:false;
+}
+function displayTiming(date,ms){
+ const d=new Date(ms),clock=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ return key(d)===date?clock:d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+' · '+clock;
+}
+function refreshTimingPreview(){
+ const preview=$('timing-preview'),date=$('event-date').value,time=$('event-time').value;
+ if(!date||!time){preview.hidden=true;return;}
+ const start=eventStart({date,time});
+ if(!Number.isFinite(start)){preview.hidden=true;return;}
+ const duration=readDurationField(),notice=readReminderField();
+ preview.hidden=false;preview.replaceChildren();
+ preview.append(element('div','','Meeting starts: '+displayTiming(date,start)));
+ preview.append(element('div','',duration===false?'Meeting ends: enter a valid duration':duration===null?'Meeting ends: not specified':'Meeting ends: '+displayTiming(date,start+duration*60000)));
+ preview.append(element('div','timing-notice',notice===false?'Notification: enter a valid reminder':notice===null?'Notification: off':'Notification: '+displayTiming(date,start-notice*60000)));
+}
+$('event-duration').addEventListener('change',()=>{refreshDurationFields();refreshTimingPreview();});
+$('custom-duration').addEventListener('input',refreshTimingPreview);
 function readReminderField(){
  if(!$('event-time').value||$('event-reminder').value==='none')return null;
  const raw=$('event-reminder').value==='custom'?$('custom-reminder').value:$('event-reminder').value;

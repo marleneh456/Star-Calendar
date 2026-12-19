@@ -79,3 +79,10 @@ calendar. Images and stickers stay local. Google handles phone reminders
 after sync, even when the Star Calendar site is closed. Access must be
 reauthorized when the short-lived browser token expires. The Windows
 companion and offline local calendar remain included.
+
+MEETING TIMING
+The start time is the actual meeting time. A reminder is computed
+separately, e.g. 4 PM minus 10 minutes = 3:50 PM. Choose a duration if
+needed, or leave it unspecified (Google receives a one-minute
+compatibility slot with endTimeUnspecified set). Preview these values in
+the editor before saving. Existing synced durations remain editable.

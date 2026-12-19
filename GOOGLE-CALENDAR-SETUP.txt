@@ -136,3 +136,16 @@ IMPORTANT
   the conflicting local edit is kept as a local copy when applicable.
 - Keep a backup before syncing. The Google connection was not live
   tested during development; test a sample event before relying on it.
+
+MEETING START TIME AND REMINDER TIME
+-----------------------------------
+Example: meeting starts at 4:00 PM, reminder 10 minutes before.
+- Set Meeting / event start time to 4:00 PM, NOT 3:50 PM.
+- Choose Meeting duration if you know when it finishes. You may leave
+  No end time specified selected.
+- Choose 10 minutes before in Remind me.
+- Check the preview: Meeting starts 4:00 PM; Notification 3:50 PM.
+- Save and sync. For a meeting with no end time, Google requires a
+  compatibility end value; Star Calendar sends a 1-minute slot marked
+  as end-time-unspecified. Some Google views may still show 4:00-4:01 PM.
+- Existing synced meetings retain their previous duration until edited.

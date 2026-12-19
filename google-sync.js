@@ -81,7 +81,13 @@ async function ensureGoogleCalendar(){
  return googleCalendar;
 }
 const syncableLocal=e=>e.type!=='sticker'&&!e.googleConflict&&!!(e.title||e.notes);
-function localFingerprint(e){return JSON.stringify([e.date,e.time||'',e.title||'',e.notes||'',e.color||'violet',Number.isInteger(e.reminderMinutes)?e.reminderMinutes:null]);}
+function localFingerprint(e){return JSON.stringify([e.date,e.time||'',e.title||'',e.notes||'',e.color||'violet',Number.isInteger(e.reminderMinutes)?e.reminderMinutes:null,eDuration(e)]);}
+function previousGoogleFingerprint(e){
+ // The original version saved six fields. Add its old, synced duration
+ // when comparing it with the new seven-field fingerprint.
+ try{const base=JSON.parse(e.googleBase);if(Array.isArray(base)&&base.length===6){base.push(base[1]?(Number.isFinite(e.googleDuration)&&e.googleDuration>0?Math.round(e.googleDuration):60):null);return JSON.stringify(base);}}catch{}
+ return e.googleBase;
+}
 function googlePath(cal,id=''){return '/calendars/'+encodeURIComponent(cal.id)+'/events'+(id?'/'+encodeURIComponent(id):'');}
 async function stableGoogleId(localId){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(localId));
@@ -90,10 +96,11 @@ async function stableGoogleId(localId){
 function nextDate(date,days=1){const d=parseDate(date);d.setDate(d.getDate()+days);return key(d);}
 function localToGoogle(e){
  const allDay=!e.time;const start=allDay?{date:e.date}:{dateTime:new Date(e.date+'T'+e.time+':00').toISOString()};
- const duration=Number.isFinite(e.googleDuration)&&e.googleDuration>0?e.googleDuration:60;
+ const chosenDuration=eDuration(e);
+ const duration=chosenDuration??1;
  const end=allDay?{date:nextDate(e.date)}:{dateTime:new Date(eventStart(e)+duration*60000).toISOString()};
- return {summary:e.title||'Calendar event',description:e.notes||'',start,end,reminders:{useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]},
-  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1'}}};
+ return {summary:e.title||'Calendar event',description:e.notes||'',start,end,endTimeUnspecified:!allDay&&chosenDuration===null,reminders:{useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]},
+  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0'}}};
 }
 function remoteSupported(g){
  if(g.status==='cancelled'||g.recurrence||g.recurringEventId||g.eventType&&g.eventType!=='default')return false;
@@ -107,11 +114,13 @@ function googleToLocal(g,cal,existing){
  const time=dt?pad(dt.getHours())+':'+pad(dt.getMinutes()):'';
  const overrides=g.reminders?.useDefault?(cal.defaultReminders||[]):(g.reminders?.overrides||[]);
  const reminder=overrides.find(r=>r.method==='popup'&&Number.isInteger(r.minutes)&&r.minutes>=0&&r.minutes<=10080);
+ const actualDuration=dt?Math.max(1,Math.round((new Date(g.end.dateTime)-dt)/60000)):null;
+ const durationMinutes=dt&&(g.endTimeUnspecified===true||(p.starNoEnd==='1'&&actualDuration===1))?null:actualDuration;
  const e={...existing,id:existing?.id||p.starId||'google-'+g.id,date:day,time,title:p.starBlankTitle==='1'&&g.summary==='Calendar event'?'':g.summary||'',notes:g.description||'',images:existing?.images||[],color:Object.hasOwn(palette,p.starColor)?p.starColor:(existing?.color||'violet'),
-  reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',googleDuration:dt?Math.max(1,(new Date(g.end.dateTime)-dt)/60000):60,googleConflict:false};
+  reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
  e.googleBase=localFingerprint(e);return e;
 }
-function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',googleBase:localFingerprint(e),googleDuration:e.googleDuration||60,googleConflict:false};}
+function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',googleBase:localFingerprint(e),durationMinutes:eDuration(e),googleDuration:eDuration(e)??1,googleConflict:false};}
 function getTombstones(){const t=storageRead(G_DELETES,[]);return Array.isArray(t)?t:[];}
 function saveTombstones(list){localStorage.setItem(G_DELETES,JSON.stringify(list));}
 function queueGoogleDeletion(e){
@@ -156,11 +165,12 @@ async function syncGoogleCalendar(manual=false){
    if(e.googleCalendarId&&e.googleCalendarId!==cal.id){skipped++;continue;} // never move other accounts' linked events into this account
    if(e.googleEventId){
     const r=remoteMap.get(e.googleEventId);
-    const dirty=localFingerprint(e)!==e.googleBase;
+    const baseline=previousGoogleFingerprint(e);
+    const dirty=localFingerprint(e)!==baseline;
     if(!r){if(dirty){await preserveConflict(e,null,cal);conflicts++;}else await write(store=>store.delete(e.id));continue;}
     consumed.add(r.id);
     if(!remoteSupported(r)){skipped++;continue;}
-    const changed=(r.etag||'')!==e.googleEtag||localFingerprint(googleToLocal(r,cal,e))!==e.googleBase;
+    const changed=(r.etag||'')!==e.googleEtag||localFingerprint(googleToLocal(r,cal,e))!==baseline;
     if(dirty&&changed){await preserveConflict(e,r,cal);conflicts++;}
     else if(dirty){
      try{const updated=await gApi(googlePath(cal,r.id),'PATCH',localToGoogle(e),r.etag);await putGoogleEvent(linkGoogle(e,updated,cal));uploaded++;}
