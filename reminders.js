@@ -49,6 +49,7 @@ function populateDuration(minutes){
 }
 function refreshDurationFields(){
  const timed=!!$('event-time').value,custom=$('event-duration').value==='custom';
+ $('event-duration').closest('.duration-field').hidden=!timed;
  $('event-duration').disabled=!timed;
  $('custom-duration-field').hidden=!timed||!custom;
  $('custom-duration').disabled=!timed||!custom;
@@ -65,13 +66,14 @@ function displayTiming(date,ms){
 }
 function refreshTimingPreview(){
  const preview=$('timing-preview'),date=$('event-date').value,time=$('event-time').value;
- if(!date||!time){preview.hidden=true;return;}
+ if(!date){preview.hidden=true;return;}
+ if(!time){preview.hidden=false;preview.replaceChildren(element('div','','All day · no start or end time'),element('div','timing-notice','Notification: off (set a start time to enable)'));return;}
  const start=eventStart({date,time});
  if(!Number.isFinite(start)){preview.hidden=true;return;}
  const duration=readDurationField(),notice=readReminderField();
  preview.hidden=false;preview.replaceChildren();
- preview.append(element('div','','Meeting starts: '+displayTiming(date,start)));
- preview.append(element('div','',duration===false?'Meeting ends: enter a valid duration':duration===null?'Meeting ends: not specified':'Meeting ends: '+displayTiming(date,start+duration*60000)));
+ preview.append(element('div','','Starts: '+displayTiming(date,start)));
+ if(duration!==null)preview.append(element('div','',duration===false?'Ends: enter a valid duration':'Ends: '+displayTiming(date,start+duration*60000)));
  preview.append(element('div','timing-notice',notice===false?'Notification: enter a valid reminder':notice===null?'Notification: off':'Notification: '+displayTiming(date,start-notice*60000)));
 }
 $('event-duration').addEventListener('change',()=>{refreshDurationFields();refreshTimingPreview();});
@@ -93,7 +95,7 @@ function reminderTransition(e,record,now){
  if(record?.state==='dismissed')return 'none';
  if(record?.state==='snoozed')return now>=record.until?'fire':'none';
  if(record?.state==='active')return 'show';
- // Catch up if the browser was throttled; never notify about long-past meetings.
+ // Catch up if the browser was throttled; never notify about long-past events.
  if(now>=due&&now<=start+5*60000)return 'fire';
  return 'none';
 }
@@ -163,7 +165,7 @@ $('test-sound').onclick=async()=>{
 document.addEventListener('pointerdown',()=>{if(soundEnabled)prepareAudio();},{passive:true});
 document.addEventListener('keydown',()=>{if(soundEnabled)prepareAudio();});
 $('test-reminder').onclick=()=>{
- $('reminder-dialog').close();testAlert=true;renderReminderAlerts();desktopAlert('Test reminder','Your meeting starts in 30 minutes.','star-calendar-test');if(soundEnabled)playSound();
+ $('reminder-dialog').close();testAlert=true;renderReminderAlerts();desktopAlert('Test reminder','Your event starts in 30 minutes.','star-calendar-test');if(soundEnabled)playSound();
 };
 
 function setReminderState(k,state,extra={}){
@@ -176,8 +178,8 @@ function dismissReminder(k){
  setReminderState(k,'dismissed');activeReminders.delete(k);renderReminderAlerts();status('Reminder dismissed.');
 }
 function reminderCard(k,e,test=false){
- const card=element('article','reminder-card');card.append(element('span','reminder-kicker','🔔 '+(test?'Test reminder':'Event reminder')),element('h3','',test?'Sample meeting':reminderTitle(e)));
- const message=element('p','reminder-message',test?'Your meeting starts in 30 minutes.':reminderMessage(e));
+ const card=element('article','reminder-card');card.append(element('span','reminder-kicker','🔔 '+(test?'Test reminder':'Event reminder')),element('h3','',test?'Sample event':reminderTitle(e)));
+ const message=element('p','reminder-message',test?'Your event starts in 30 minutes.':reminderMessage(e));
  card.append(message);
  const buttons=element('div','reminder-buttons');
  if(!test){

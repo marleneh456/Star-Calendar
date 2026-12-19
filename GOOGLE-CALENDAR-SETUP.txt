@@ -94,9 +94,9 @@ PART 3 - CONNECT GOOGLE ON YOUR LAPTOP
 7. Approve creating the separate Star Calendar calendar, if prompted.
 8. Click Sync now and confirm the status says Synced.
 9. Open https://calendar.google.com/ and check the Star Calendar
-   calendar. Create a test meeting in Star Calendar with a time
+   calendar. Create a test event in Star Calendar with a time
    and a reminder a few minutes ahead. Save it and click Sync now.
-   Confirm that the meeting also appears in Google Calendar.
+   Confirm that the event also appears in Google Calendar.
 
 If Google refuses sign-in, double-check the client ID, test user,
 and authorized origin. Allow a few minutes for Cloud changes.
@@ -137,15 +137,15 @@ IMPORTANT
 - Keep a backup before syncing. The Google connection was not live
   tested during development; test a sample event before relying on it.
 
-MEETING START TIME AND REMINDER TIME
+EVENT START TIME AND REMINDER TIME
 -----------------------------------
-Example: meeting starts at 4:00 PM, reminder 10 minutes before.
-- Set Meeting / event start time to 4:00 PM, NOT 3:50 PM.
-- Choose Meeting duration if you know when it finishes. You may leave
-  No end time specified selected.
+Example: event starts at 4:00 PM, reminder 10 minutes before.
+- Set Start time to 4:00 PM, NOT 3:50 PM.
+- Choose End time / duration if you know when it finishes. You may leave
+  No end time — start only selected.
 - Choose 10 minutes before in Remind me.
-- Check the preview: Meeting starts 4:00 PM; Notification 3:50 PM.
-- Save and sync. For a meeting with no end time, Google requires a
+- Check the preview: Starts 4:00 PM; Notification 3:50 PM.
+- Save and sync. For an event with no end time, Google requires a
   compatibility end value. Star Calendar first requests an unspecified end
   at the start time, then tries a same-minute end if required. Google controls
   whether its app shows a range. If Google rejects both options, the old
@@ -163,3 +163,11 @@ event title, and any field/reason reported by Google. Other events
 can still sync. The rejected event stays saved locally. Edit it or
 click Sync now to retry. A 400 does not usually mean your OAuth
 Client ID has expired.
+
+EVENT TYPES
+Choose Personal event, Schedule, Birthday, Appointment, Meeting, Task
+or Other event in the website. These categories sync as ordinary events
+with Star Calendar metadata, not native Google Tasks or native birthday
+entries. Google may not display the category label. Birthdays are one-time
+entries unless you create another date; leave the start time blank for an
+all-day birthday. Add a start time if a notification is wanted.

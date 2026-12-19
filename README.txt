@@ -80,11 +80,22 @@ after sync, even when the Star Calendar site is closed. Access must be
 reauthorized when the short-lived browser token expires. The Windows
 companion and offline local calendar remain included.
 
-MEETING TIMING
-The start time is the actual meeting time. A reminder is computed
+EVENT CATEGORIES AND TIMING
+The start time is the actual event time. A reminder is computed
 separately, e.g. 4 PM minus 10 minutes = 3:50 PM. Choose a duration if
 needed, or leave it unspecified. Sync first tries an unspecified end at
 the start time, then a same-minute compatibility end if required. Google
 may still display a time range or require the old one-minute slot.
 Previously synced start-only placeholders are upgraded on sync.
 Preview these values in the editor before saving. Real durations stay intact.
+
+Choose Personal event, Schedule, Birthday, Appointment, Meeting, Task, or
+Other event. All categories are editable and sync between Star Calendar
+devices through the dedicated Google calendar. They are regular Google
+Calendar events, not native Google Tasks or Google's Birthdays calendar.
+Birthdays are date-only by default when no time is entered and are not
+automatically recurring. To get a reminder for any category, set a start
+time. Star Calendar shows a single time unless you choose a duration.
+Google controls how its own app formats timed events. A date-only event
+will have no clock time in either calendar. Update the website on both
+devices before editing categories.

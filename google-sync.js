@@ -88,11 +88,19 @@ async function ensureGoogleCalendar(){
  return googleCalendar;
 }
 const syncableLocal=e=>e.type!=='sticker'&&!e.googleConflict&&!!(e.title||e.notes);
-function localFingerprint(e){return JSON.stringify([e.date,e.time||'',e.title||'',e.notes||'',e.color||'violet',Number.isInteger(e.reminderMinutes)?e.reminderMinutes:null,eDuration(e)]);}
+function localFingerprint(e){return JSON.stringify([e.date,e.time||'',e.title||'',e.notes||'',e.color||'violet',Number.isInteger(e.reminderMinutes)?e.reminderMinutes:null,eDuration(e),eventCategory(e)]);}
 function previousGoogleFingerprint(e){
- // The original version saved six fields. Add its old, synced duration
- // when comparing it with the new seven-field fingerprint.
- try{const base=JSON.parse(e.googleBase);if(Array.isArray(base)&&base.length===6){base.push(base[1]?(Number.isFinite(e.googleDuration)&&e.googleDuration>0?Math.round(e.googleDuration):60):null);return JSON.stringify(base);}}catch{}
+ // Older versions stored six or seven fields, with no category.
+ // Normalize to the default personal category without treating an upgrade
+ // as a user edit.
+ try{
+  const base=JSON.parse(e.googleBase);
+  if(Array.isArray(base)){
+   if(base.length===6)base.push(base[1]?(Number.isFinite(e.googleDuration)&&e.googleDuration>0?Math.round(e.googleDuration):60):null);
+   if(base.length===7)base.push('personal');
+   return JSON.stringify(base);
+  }
+ }catch{}
  return e.googleBase;
 }
 function googlePath(cal,id=''){return '/calendars/'+encodeURIComponent(cal.id)+'/events'+(id?'/'+encodeURIComponent(id):'');}
@@ -107,7 +115,7 @@ function localToGoogle(e){
  const duration=chosenDuration??0;
  const end=allDay?{date:nextDate(e.date)}:{dateTime:new Date(eventStart(e)+duration*60000).toISOString()};
  return {summary:e.title||'Calendar event',description:e.notes||'',start,end,reminders:{useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]},
-  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0',starNoEndVersion:'2'}}};
+  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0',starNoEndVersion:'2',starCategory:eventCategory(e)}}};
 }
 // Prefer a true unspecified end. Some Google API implementations reject the
 // flag or equal timestamps. Keep any compatibility end in the same minute
@@ -169,7 +177,7 @@ function googleToLocal(g,cal,existing){
  const actualDuration=dt?Math.max(1,Math.round(elapsed/60000)):null;
  const durationMinutes=dt&&(g.endTimeUnspecified===true||(p.starNoEnd==='1'&&elapsed>=0&&elapsed<=60000))?null:actualDuration;
  const e={...existing,id:existing?.id||p.starId||'google-'+g.id,date:day,time,title:p.starBlankTitle==='1'&&g.summary==='Calendar event'?'':g.summary||'',notes:g.description||'',images:existing?.images||[],color:Object.hasOwn(palette,p.starColor)?p.starColor:(existing?.color||'violet'),
-  reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
+  category:eventCategory({category:p.starCategory}),reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
  e.googleBase=localFingerprint(e);return e;
 }
 function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',googleBase:localFingerprint(e),durationMinutes:eDuration(e),googleDuration:eDuration(e),googleConflict:false};}
