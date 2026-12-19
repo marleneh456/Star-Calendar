@@ -1,0 +1,71 @@
+STAR CALENDAR - WINDOWS 11 BACKGROUND REMINDERS
+
+1. Extract the entire ZIP into a permanent folder (not inside the ZIP).
+2. Double-click Start-Windows-Reminders.cmd.
+   A reminder icon appears in the notification area by the Windows clock.
+   If hidden, click the upward arrow to see hidden tray icons.
+3. Open index.html in Chrome or Edge. Create an event with a time and
+   a reminder (for example 30 minutes before).
+4. Open the calendar's Reminders menu. Under Windows 11 background
+   reminders, click Connect Windows reminder file. Save the suggested
+   Star-Calendar-Windows-Reminders.json in Downloads, or another
+   folder you select. Allow file editing when the browser asks.
+5. Right-click the Windows companion tray icon and choose
+   Watch / import schedule file. Select the SAME JSON file you saved.
+   (It automatically looks for the exact suggested name in Downloads
+   unless you select a different file.)
+6. Right-click the companion icon and select Send test Windows
+   notification. Enable Windows notifications if necessary in
+   Settings > System > Notifications and turn off Do Not Disturb.
+7. Close the browser. Leave the companion running. It checks your
+   saved schedule every 2.5 seconds while the PC is on and logged in.
+   Optionally right-click and enable Start with Windows.
+
+AUTOMATIC SYNC
+The calendar writes an updated schedule when an event is added,
+edited or deleted, or when you restore a backup. This requires Chrome
+or Edge to support writing to a selected file and allow permission.
+Check the Windows sync status before closing the browser. On reopening
+the calendar you may need to click Sync now and regrant permission.
+
+MANUAL FALLBACK
+If the browser cannot connect to a writable file, click Download
+Windows reminder schedule, then use Watch / import schedule file in
+the companion to select the newest download. Repeat after changes.
+The companion cannot detect edits that were never synced/imported.
+
+DUPLICATE ALERTS
+If you prefer the Windows companion to provide desktop alerts, check
+Let the Windows companion handle desktop alerts in the calendar.
+The website will still show its in-page reminders when open. Desktop
+alert delivery history in the companion is independent of browser
+snoozes/dismissals. The browser's snooze feature only snoozes in-page
+and browser notifications; the companion delivers the original
+scheduled notification once. The Windows companion can play a sound
+using its own tray menu option.
+
+NOTIFICATION LIMITS
+The companion uses Windows taskbar notifications (NotifyIcon balloons),
+which Windows may show as desktop notifications subject to system
+notification settings. It does not need the browser, a server, an
+Internet connection, a paid service, or administrator access.
+It must be running in your signed-in Windows session. It cannot wake
+a sleeping computer or notify while the PC is off. If the computer
+resumes before the event or within five minutes after it starts, a
+missed reminder can be delivered then. Enable Start with Windows to
+resume the companion after your next sign-in.
+This package has not been run on an actual Windows 11 machine.
+
+SECURITY / REMOVAL
+The launcher uses a process-only PowerShell execution-policy override
+to allow the included local unsigned script to run. It does not change
+your system execution policy or require elevation. Review the script
+if desired. The companion does not use the network or run commands
+from downloaded calendar data. It reads only the selected schedule
+and stores a copy and delivery history in your user-specific
+%LOCALAPPDATA%\StarCalendarReminder directory.
+The optional Start with Windows setting creates a shortcut in your
+user Startup folder. Turn the setting off and choose Exit companion
+to stop it. To fully remove it, delete the extracted companion folder
+and %LOCALAPPDATA%\StarCalendarReminder after exiting.
+Keep the extracted folder in place if Start with Windows is enabled.

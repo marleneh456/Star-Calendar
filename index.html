@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16182f"><title>Star Calendar</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main class="app">
+<nav class="toolbar" aria-label="Calendar controls">
+  <div class="brand"><span aria-hidden="true">✦</span> Star Calendar</div>
+  <div class="navgroup"><button id="previous" title="Previous month" aria-label="Previous month">‹</button><select id="month" aria-label="Month"></select><select id="year" aria-label="Year"></select><button id="next" title="Next month" aria-label="Next month">›</button><button id="today">Today</button></div>
+  <div class="actions"><button id="backup" title="Download a backup of all events">Backup</button><button id="restore">Restore</button><button id="print">Print</button><button id="reminder-settings" aria-label="Reminder settings">🔔 Reminders</button><button id="add-sticker">✦ Add sticker</button><button class="primary" id="new-event">＋ Add event</button></div>
+</nav>
+<div id="sticker-hint" class="sticker-hint" hidden><span>Choose any date square to place your sticker.</span><button id="cancel-sticker">Cancel</button></div>
+<section class="calendar" aria-label="Monthly calendar">
+  <header class="month-heading"><h1><span id="month-title"></span> <span id="year-title"></span></h1><div class="calendar-meta"><strong>MONTHLY CALENDAR</strong><span>ISO WEEK NUMBERS / MONDAY START</span><span>DAY OF YEAR</span></div></header>
+  <div class="grid-scroll" tabindex="0" aria-label="Calendar grid; scroll horizontally on small screens"><div id="calendar-grid"></div></div>
+  <footer><span>Click any date to add an event. Click an event to edit it.</span><span id="month-count"></span></footer>
+</section>
+<div id="status" role="status" aria-live="polite"></div>
+</main>
+<dialog id="event-dialog"><form id="event-form">
+<header class="dialog-heading"><div><h2 id="dialog-title">Add event</h2><p id="date-label"></p></div><button class="close" type="button" id="close" aria-label="Close">×</button></header>
+<label>Event date<input type="date" id="event-date" required></label>
+<label>Title<input id="event-title" maxlength="150" placeholder="e.g. Study for CompTIA A+" ></label>
+<div class="form-row"><label>Time (optional)<input type="time" id="event-time"></label><label>Event color<select id="event-color"><option value="violet">Lavender</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="amber">Gold</option><option value="gray">Gray</option></select></label></div>
+<div class="reminder-field"><label>Remind me<select id="event-reminder"><option value="none">No reminder</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="15">15 minutes before</option><option value="30" selected>30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option><option value="custom">Custom minutes before</option></select></label><label id="custom-reminder-field" hidden>Minutes before<input type="number" id="custom-reminder" min="0" max="10080" step="1" value="30"></label><span class="field-help" id="reminder-help">Choose a time to enable reminders.</span></div>
+<label>Event notes<textarea id="event-notes" rows="3" maxlength="3000" placeholder="Write anything you want to remember…"></textarea></label>
+<div class="photo-label"><strong>Images</strong><span>Choose photos to display directly on the calendar.</span></div>
+<div id="image-previews" class="image-previews"></div>
+<label class="upload">＋ Add images<input id="image-input" type="file" accept="image/*" multiple></label>
+<p id="form-message" role="alert"></p>
+<div class="dialog-actions"><button id="delete" class="danger" type="button" hidden>Delete event</button><button type="button" id="cancel">Cancel</button><button type="submit" class="primary" id="save">Save event</button></div>
+</form></dialog>
+<section id="reminder-alerts" aria-label="Event reminders" aria-live="polite" hidden></section>
+<dialog id="reminder-dialog">
+ <div class="settings-content"><header class="dialog-heading"><div><h2>Calendar reminders</h2><p>Manage notification and alarm preferences.</p></div><button type="button" class="close" id="close-reminder-settings" aria-label="Close reminder settings">×</button></header>
+ <div class="settings-group"><strong>Desktop notifications</strong><p id="desktop-notification-status"></p><button type="button" id="enable-notifications">Enable desktop notifications</button></div>
+ <div class="settings-group"><label class="sound-option"><input type="checkbox" id="reminder-sound"> Play a reminder sound</label><button type="button" id="test-sound">Test sound</button></div>
+ <div class="settings-group"><strong>On-screen reminders</strong><p>Alerts appear automatically while this calendar is open. Snooze for 5 minutes or dismiss.</p><button type="button" id="test-reminder">Send test reminder</button></div>
+ <div class="settings-group windows-settings"><strong>Windows 11 background reminders</strong><p>Use the included Windows companion to receive reminders even when your calendar is closed.</p><p id="windows-sync-status" role="status">Not connected to a Windows reminder file.</p><button type="button" id="windows-connect">Connect Windows reminder file</button><button type="button" id="windows-sync-now" hidden>Sync now</button><button type="button" id="windows-export">Download Windows reminder schedule</button><button type="button" id="windows-disconnect" hidden>Disconnect file</button><label class="sound-option"><input type="checkbox" id="windows-handles-desktop"> Let the Windows companion handle desktop alerts</label><p>Run Start-Windows-Reminders.cmd from the extracted Windows-Reminders folder. Choose the same schedule file in the companion. If automatic file syncing is unavailable, export a new schedule after changes.</p></div>
+ <div class="reminder-warning">Without the Windows companion, keep this calendar open. Your browser may delay alerts in background tabs or when the device is sleeping. Desktop notifications require browser permission and are not supported everywhere.</div>
+ </div>
+</dialog>
+<input type="file" id="sticker-file" accept="image/*" multiple hidden>
+<input type="file" id="restore-file" accept=".json,application/json" hidden>
+<script src="script.js" defer></script>
+<script src="reminders.js" defer></script>
+<script src="windows-sync.js" defer></script>
+</body></html>

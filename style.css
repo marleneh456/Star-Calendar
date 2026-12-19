@@ -1,0 +1,81 @@
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f7f5ff;background:#060612;--line:#34334d;--purple:#c6b7ff;--ink:#1d213a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080815 url('assets/stars.webp') center / cover fixed}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button{border:1px solid #53516d;border-radius:8px;background:#24253e;color:inherit;padding:9px 13px;font-weight:600;white-space:nowrap}button:hover{background:#363754}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9c84f8;outline-offset:2px}button:disabled{opacity:.55;cursor:wait}.primary{background:#c8b7ff;color:#231943;border-color:#c8b7ff}.primary:hover{background:#ded4ff}.app{max-width:1580px;margin:auto;padding:22px clamp(10px,2.6vw,42px)}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:rgba(15,15,32,.94);border:1px solid #45435e;border-radius:12px;margin-bottom:18px}.brand{font-weight:750;font-size:17px;white-space:nowrap}.brand span{color:var(--purple);font-size:23px;vertical-align:middle;margin-right:4px}.navgroup,.actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.navgroup select{background:#24253e;color:#fff;border:1px solid #53516d;border-radius:8px;padding:8px 10px}.navgroup button:first-child,.navgroup button:nth-last-child(2){font-size:20px;line-height:1;padding:8px 13px}.month-heading{background:rgba(8,7,21,.86);border-radius:14px;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:10px;min-height:92px}.month-heading h1{font-size:clamp(32px,4vw,60px);line-height:1.1;margin:0;letter-spacing:-.035em}.month-heading #year-title{font-size:.72em;font-weight:400;color:#d9d1ef;letter-spacing:0}.calendar-meta{display:grid;gap:5px;text-align:right;font-size:10px;letter-spacing:1.2px;color:#d8d1ed}.calendar-meta strong{font-size:12px;color:white}.grid-scroll{overflow:auto;border-radius:8px;scrollbar-color:#8d85b9 #1d1d34}#calendar-grid{display:grid;grid-template-columns:clamp(42px,5vw,72px) repeat(7,minmax(112px,1fr));gap:4px;min-width:860px}.weekday,.week-number{background:#202139;color:#e6e0ff;border-radius:7px;text-align:center;font-weight:700;display:flex;align-items:center;justify-content:center}.weekday{min-height:36px;font-size:12px;letter-spacing:1px}.weekday.weekend{background:#38304f}.week-number{font-size:17px}.day{border-radius:8px;background:#fdfcfe;color:var(--ink);min-height:clamp(122px,16vh,190px);min-width:0;position:relative;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color .15s}.day:hover{border-color:#a692ec}.day.weekend{background:#f2effb}.day.outside{background:#d9d7e1;color:#77758c}.day.today{border:2px solid #ab79f5;box-shadow:inset 0 0 0 1px #ab79f5}.date-top{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:5px 6px;min-height:34px}.day-number{font-size:17px;font-weight:750}.outside .day-number{font-weight:500}.today .day-number{background:#7053b8;color:white;border-radius:6px;padding:1px 5px}.day-year{font-size:9px;color:#77718e;white-space:nowrap}.day-add{border:none;background:transparent;color:#625589;font-size:19px;padding:0 3px;line-height:1;opacity:.6}.day:hover .day-add,.day-add:focus-visible{opacity:1}.day-add:hover{background:#ded4fa}.event-list{display:grid;align-content:start;gap:4px;padding:0 4px 5px;flex:1}.event{width:100%;white-space:normal;text-align:left;border:0;border-left:3px solid var(--event-accent);border-radius:5px;background:var(--event-bg);color:#242139;padding:5px 6px;display:grid;gap:3px;overflow:hidden;min-width:0;font-weight:500}.event:hover{background:var(--event-bg);filter:brightness(.95)}.event-time{font-size:10px;color:#514a66}.event-title{font-size:12px;font-weight:750;overflow-wrap:anywhere}.event-notes{font-size:11px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.event-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:3px}.event-images img{width:100%;height:66px;display:block;object-fit:contain;background:rgba(255,255,255,.55);border-radius:4px}.calendar footer{display:flex;justify-content:space-between;gap:15px;font-size:11px;background:rgba(8,7,21,.86);padding:12px 10px;margin-top:9px;color:#e1dbee;border-radius:8px}#status{min-height:24px;font-size:12px;padding:7px 2px;color:#e5dcff}dialog{width:min(520px,calc(100% - 20px));max-height:calc(100dvh - 24px);overflow:auto;background:#faf9ff;color:var(--ink);border:0;border-radius:16px;padding:0;box-shadow:0 18px 70px #0008}dialog::backdrop{background:#05030ebd}#event-form{display:grid;gap:13px;padding:22px}.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between}.dialog-heading h2{margin:0;font-size:24px}.dialog-heading p{font-size:13px;color:#625b79;margin:4px 0 0}.close{padding:0 9px;font-size:24px;background:transparent;color:#51466b;border:0}.close:hover{background:#e6e0f9}#event-form label{display:grid;gap:5px;font-weight:650;font-size:13px}#event-form input:not([type=file]),#event-form textarea,#event-form select{width:100%;border:1px solid #cfcadd;border-radius:8px;padding:10px;background:white;color:#25213c;min-width:0}textarea{resize:vertical}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.photo-label{display:grid;gap:4px;font-size:13px}.photo-label span{font-size:12px;font-weight:400;color:#625b79}.image-previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.image-previews:empty{display:none}.preview{position:relative;background:#e5e2f1;border-radius:9px;padding:5px}.preview img{width:100%;height:95px;object-fit:contain;display:block}.preview button{position:absolute;right:3px;top:3px;padding:1px 6px;background:#2e2947;color:white}.upload{border:1px dashed #9c8fc4;border-radius:8px;text-align:center;padding:12px;color:#614b99;cursor:pointer;background:#f1edfb}.upload input{width:100%;font-size:11px;cursor:pointer}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.dialog-actions button:not(.primary):not(.danger){background:white;color:#332949;border-color:#cac2de}.dialog-actions .danger{margin-right:auto;background:#fce5ea;border-color:#f5c0ce;color:#962946}#form-message{font-size:12px;color:#a22c40;margin:0;min-height:0}#form-message:empty{display:none}[hidden]{display:none!important}
+@media(max-width:700px){.app{padding:9px}.toolbar{padding:9px;gap:9px}.brand{width:100%}.navgroup,.actions{width:100%;flex-wrap:wrap}.actions button{font-size:12px;flex:1;padding:8px}.month-heading{padding:12px;min-height:75px}.calendar-meta{font-size:8px;letter-spacing:.5px}.calendar-meta strong{font-size:9px}.day{min-height:128px}.month-heading h1{font-size:32px}.calendar footer{font-size:10px}}
+@media print{@page{size:landscape;margin:5mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.toolbar,#status,dialog,.day-add{display:none!important}body{background-size:cover}.app{padding:0}.grid-scroll{overflow:visible}#calendar-grid{min-width:0;grid-template-columns:40px repeat(7,minmax(0,1fr))}.month-heading{min-height:65px;padding:10px}.month-heading h1{font-size:40px}.day{min-height:88px;break-inside:avoid}.event-images img{height:42px}.calendar footer{padding:4px}.event{padding:3px}.event-notes{-webkit-line-clamp:5}}
+/* Free-positioned stickers inside calendar squares. */
+.sticker-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;margin-bottom:10px;border-radius:9px;background:#e8dfff;color:#3c2b6b;font-size:13px;font-weight:650}
+.sticker-hint button{background:#fff;color:#3c2b6b;border-color:#b5a7d9;padding:6px 10px}
+#add-sticker.active{background:#c8b7ff;color:#231943}
+.placing-sticker .day,.placing-sticker .day *{cursor:crosshair!important}
+.placing-sticker .day:hover,.day.drop-target,.day.sticker-drop{border-color:#9061ed;background:#eee4ff}
+.sticker-layer{position:absolute;inset:34px 3px 3px;pointer-events:none;z-index:2}
+.sticker{position:absolute;display:block;pointer-events:auto;touch-action:none;user-select:none;cursor:grab;outline:none;border:1px solid transparent;z-index:1}
+.sticker img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.sticker.selected{border:1px dashed #6442ad;z-index:9;box-shadow:0 0 0 1px #ffffffb3}
+.sticker.dragging{opacity:.25}
+.sticker-remove,.sticker-resize{display:none;position:absolute;background:#6341ad;color:#fff;border:1px solid white;border-radius:50%;width:22px;height:22px;padding:0;line-height:20px;align-items:center;justify-content:center;font-size:16px;touch-action:none;z-index:4}
+.sticker.selected .sticker-remove,.sticker.selected .sticker-resize{display:flex}
+.sticker-remove{top:0;right:0}
+.sticker-resize{bottom:0;right:0;cursor:nwse-resize;border-radius:5px}
+.sticker-resize::before{content:"↘";font-size:16px}
+.sticker-ghost{position:fixed;z-index:1000;pointer-events:none;object-fit:contain;filter:drop-shadow(0 5px 8px #0006)}
+@media print{.sticker-hint,.sticker-remove,.sticker-resize{display:none!important}.sticker.selected{border-color:transparent;box-shadow:none}}
+/* Rotate the sticker artwork while keeping controls upright and easy to use. */
+.sticker img{transform:rotate(var(--sticker-angle,0deg));transform-origin:center}
+.sticker-rotate{display:none;position:absolute;top:0;left:0;z-index:5;width:22px;height:22px;padding:0;align-items:center;justify-content:center;line-height:20px;font-size:18px;background:#6341ad;color:white;border:1px solid white;border-radius:50%;cursor:grab;touch-action:none}
+.sticker.selected .sticker-rotate{display:flex}
+.sticker-rotate:hover{background:#4f2a9c}
+.sticker-rotate:active{cursor:grabbing}
+@media(pointer:coarse){.sticker-remove,.sticker-resize,.sticker-rotate{width:26px;height:26px}}
+@media print{.sticker-rotate{display:none!important}}
+/* Live numeric readout stays upright beside the rotation handle. */
+.sticker-angle{display:none;position:absolute;top:24px;left:0;z-index:7;pointer-events:none;white-space:nowrap;font-size:12px;line-height:1.25;font-weight:750;font-variant-numeric:tabular-nums;background:#39216b;color:#fff;border:1px solid #fff;border-radius:5px;padding:3px 5px;box-shadow:0 2px 4px #0003}
+.sticker-angle.flip{left:auto;right:0}
+.sticker.selected .sticker-angle{display:block}
+@media(pointer:coarse){.sticker-angle{top:28px;font-size:13px}}
+@media print{.sticker-angle{display:none!important}}
+
+/* Spacious date boxes for large photographs and free-positioned stickers. */
+@media screen{
+  .app{max-width:none;padding-inline:clamp(9px,1.5vw,28px)}
+  #calendar-grid{grid-template-columns:clamp(52px,4.2vw,76px) repeat(7,minmax(220px,1fr));min-width:1620px}
+  .day{min-height:clamp(260px,30vh,360px)}
+  .date-top{min-height:38px;padding:6px 9px}
+  .day-number{font-size:19px}
+  .day-year{font-size:10px}
+  .sticker-layer{inset:38px 4px 4px}
+  .event-list{padding:0 7px 7px;gap:6px}
+  .event{padding:7px 8px}
+  .event-title{font-size:14px}
+  .event-notes{font-size:12px;-webkit-line-clamp:5}
+  .event-images{grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:5px}
+  .event-images img{height:clamp(126px,16vh,185px)}
+}
+@media screen and (max-width:700px){
+  #calendar-grid{grid-template-columns:52px repeat(7,minmax(200px,1fr));min-width:1480px}
+  .day{min-height:260px}
+  .event-images img{height:145px}
+}
+
+/* Event reminders and notification settings */
+.reminder-field{display:grid;gap:6px;padding:11px 12px;border:1px solid #ded5f2;border-radius:10px;background:#f1edfb}
+.field-help{font-size:11px;color:#665b7e}
+.event-reminder-badge{font-size:10px;color:#58447e;font-weight:650}
+#reminder-dialog{width:min(470px,calc(100% - 20px))}
+.settings-content{padding:22px;display:grid;gap:14px}
+.settings-group{border:1px solid #e4deef;border-radius:10px;background:#fff;padding:13px;display:grid;gap:8px;font-size:13px}
+.settings-group p{margin:0;color:#635c76;line-height:1.45;font-size:12px}
+.settings-group button{justify-self:start;background:#eee8fd;color:#4d347f;border-color:#ccbbea}
+.settings-group button:hover{background:#e2d6ff}
+.sound-option{display:flex;align-items:center;gap:8px;font-weight:650}
+.sound-option input{width:18px;height:18px;accent-color:#7053b8}
+.reminder-warning{font-size:12px;line-height:1.45;color:#6a5f7d;padding:10px 12px;background:#eee9f9;border-radius:8px}
+#reminder-alerts{position:fixed;right:16px;bottom:16px;width:min(390px,calc(100vw - 32px));display:grid;gap:9px;z-index:2000;max-height:70vh;overflow:auto}
+.reminder-card{background:#fbf9ff;color:#241b3c;border:1px solid #d4c3fb;border-left:5px solid #926ae8;border-radius:12px;padding:14px;box-shadow:0 12px 32px #0007;display:grid;gap:6px}
+.reminder-card .reminder-kicker{color:#7353b1;font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.reminder-card h3{font-size:17px;margin:0;overflow-wrap:anywhere}
+.reminder-card p{font-size:13px;line-height:1.4;margin:0;color:#5d5473;overflow-wrap:anywhere}
+.reminder-card .reminder-buttons{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.reminder-card button{background:#eee7fc;color:#49337c;border-color:#d6c8f2;padding:7px 10px;font-size:12px}
+.reminder-card button:last-child{background:#7453ba;color:white;border-color:#7453ba}
+@media print{#reminder-alerts,#reminder-dialog{display:none!important}}
