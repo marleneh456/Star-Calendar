@@ -147,5 +147,16 @@ Example: meeting starts at 4:00 PM, reminder 10 minutes before.
 - Check the preview: Meeting starts 4:00 PM; Notification 3:50 PM.
 - Save and sync. For a meeting with no end time, Google requires a
   compatibility end value; Star Calendar sends a 1-minute slot marked
-  as end-time-unspecified. Some Google views may still show 4:00-4:01 PM.
+  as unspecified in Star Calendar metadata. Google may show 4:00-4:01 PM.
 - Existing synced meetings retain their previous duration until edited.
+
+GOOGLE SYNC ERROR 400
+---------------------
+The event payload now omits the optional endTimeUnspecified property
+for new events, using a standard one-minute slot when no end time is
+chosen. The Star Calendar still shows no specified end time.
+If Google rejects a request, the sync status shows the operation,
+event title, and any field/reason reported by Google. Other events
+can still sync. The rejected event stays saved locally. Edit it or
+click Sync now to retry. A 400 does not usually mean your OAuth
+Client ID has expired.

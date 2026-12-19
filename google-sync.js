@@ -5,6 +5,7 @@ const GOOGLE_MARKER='Created by Star Calendar for dedicated event synchronizatio
 const G_PREF='star-calendar-google-client-v1',G_AUTO='star-calendar-google-auto-v1',G_DELETES='star-calendar-google-deletes-v1';
 let googleAccessToken=null,googleExpiry=0,googleCalendar=null,googleSyncBusy=false,googleQueued=false,googleTimer=null,gisLoading=null;
 let googleAuto=storageRead(G_AUTO,true)!==false;
+const rejectedEvents=new Map();
 const googleDefaultClient=window.STAR_GOOGLE_CLIENT_ID||'';
 $('google-client-id').value=storageRead(G_PREF,googleDefaultClient)||googleDefaultClient;
 $('google-auto').checked=googleAuto;
@@ -62,7 +63,13 @@ async function gApi(path,method='GET',body,etag){
  if(etag)headers['If-Match']=etag;
  const response=await fetch('https://www.googleapis.com/calendar/v3'+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
  if(response.status===401){googleExpiry=0;gButtons();throw new Error('Google authorization expired. Connect again.');}
- if(!response.ok){let detail='';try{detail=(await response.json()).error?.message||'';}catch{}const err=new Error('Google Calendar '+response.status+(detail?': '+detail:''));err.code=response.status;throw err;}
+ if(!response.ok){
+  let detail='',reason='';
+  try{const error=(await response.json()).error;detail=error?.message||'';reason=(error?.errors||[]).map(x=>[x.reason,x.location,x.message].filter(Boolean).join(' · ')).filter(Boolean).join('; ');if(reason===detail)reason='';}catch{}
+  const label=path.includes('/calendarList')?'List calendars':path.includes('/events')?(method==='POST'?'Create event':method==='PATCH'?'Update event':method==='DELETE'?'Delete event':path.includes('?')?'List events':'Read event'):'Create calendar';
+  const err=new Error(label+' (Google '+response.status+'): '+(detail||response.statusText||'Request rejected')+(reason?' ['+reason+']':''));
+  err.code=response.status;throw err;
+ }
  return response.status===204?null:response.json();
 }
 async function gList(path,params={}){
@@ -95,13 +102,34 @@ async function stableGoogleId(localId){
 }
 function nextDate(date,days=1){const d=parseDate(date);d.setDate(d.getDate()+days);return key(d);}
 function localToGoogle(e){
- const allDay=!e.time;const start=allDay?{date:e.date}:{dateTime:new Date(e.date+'T'+e.time+':00').toISOString()};
+ const allDay=!e.time;const start=allDay?{date:e.date}:{dateTime:new Date(eventStart(e)).toISOString()};
  const chosenDuration=eDuration(e);
  const duration=chosenDuration??1;
  const end=allDay?{date:nextDate(e.date)}:{dateTime:new Date(eventStart(e)+duration*60000).toISOString()};
- return {summary:e.title||'Calendar event',description:e.notes||'',start,end,endTimeUnspecified:!allDay&&chosenDuration===null,reminders:{useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]},
+ return {summary:e.title||'Calendar event',description:e.notes||'',start,end,reminders:{useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]},
   extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0'}}};
 }
+async function writeGoogleEvent(cal,e,remote=null,id=null){
+ const body=localToGoogle(e);
+ if(id)body.id=id;
+ const path=googlePath(cal,remote?.id||'');
+ const method=remote?'PATCH':'POST';
+ // The optional endTimeUnspecified flag can be rejected by Google.
+ // Use valid explicit start/end timestamps plus our private no-end marker.
+ // If an older remote event carries the flag, attempt to clear it only
+ // when the user chooses a real duration.
+ if(remote?.endTimeUnspecified===true&&eDuration(e)!==null){
+  try{return await gApi(path,method,{...body,endTimeUnspecified:false},remote.etag);}
+  catch(err){if(err.code!==400)throw err;}
+ }
+ return gApi(path,method,body,remote?.etag);
+}
+function rejectedKey(cal,e){return JSON.stringify([cal.id,e.id,localFingerprint(e),e.googleEtag||'']);}
+function trackRejected(errors,cal,e,err){
+ const message=(e.title||'Untitled event')+' — '+err.message;
+ rejectedEvents.set(rejectedKey(cal,e),message);errors.push(message);
+}
+
 function remoteSupported(g){
  if(g.status==='cancelled'||g.recurrence||g.recurringEventId||g.eventType&&g.eventType!=='default')return false;
  if(g.start?.date)return !!g.end?.date&&g.end.date===nextDate(g.start.date);
@@ -137,7 +165,7 @@ async function preserveConflict(e,remote,cal){
 async function syncGoogleCalendar(manual=false){
  if(!ready||googleSyncBusy||$('event-dialog').open){if(manual)gStatus('Calendar is busy. Close the event editor and try again.');return;}
  if(!gConnected()){gButtons();if(manual)gStatus('Connect your Google account first.');return;}
- googleSyncBusy=true;gButtons();gStatus('Syncing with Google Calendar…');let conflicts=0,skipped=0,uploaded=0,downloaded=0;
+ googleSyncBusy=true;gButtons();gStatus('Syncing with Google Calendar…');let conflicts=0,skipped=0,uploaded=0,downloaded=0;const errors=[];if(manual)rejectedEvents.clear();
  try{
   const cal=await ensureGoogleCalendar();
   let locals=await readAll();
@@ -173,8 +201,9 @@ async function syncGoogleCalendar(manual=false){
     const changed=(r.etag||'')!==e.googleEtag||localFingerprint(googleToLocal(r,cal,e))!==baseline;
     if(dirty&&changed){await preserveConflict(e,r,cal);conflicts++;}
     else if(dirty){
-     try{const updated=await gApi(googlePath(cal,r.id),'PATCH',localToGoogle(e),r.etag);await putGoogleEvent(linkGoogle(e,updated,cal));uploaded++;}
-     catch(err){if(err.code===412){conflicts++;continue;}throw err;}
+     const rejected=rejectedEvents.get(rejectedKey(cal,e));if(rejected){errors.push(rejected);continue;}
+     try{const updated=await writeGoogleEvent(cal,e,r);await putGoogleEvent(linkGoogle(e,updated,cal));uploaded++;}
+     catch(err){if(err.code===412){conflicts++;continue;}if(err.code===400||err instanceof RangeError){trackRejected(errors,cal,e,err);continue;}throw err;}
     }else if(changed){await putGoogleEvent(googleToLocal(r,cal,e));downloaded++;}
     continue;
    }
@@ -188,10 +217,11 @@ async function syncGoogleCalendar(manual=false){
     else await putGoogleEvent(imported);
     continue;
    }
+   const rejected=rejectedEvents.get(rejectedKey(cal,e));if(rejected){errors.push(rejected);continue;}
    const id=await stableGoogleId(e.id);
    let result;
-   try{result=await gApi(googlePath(cal),'POST',{...localToGoogle(e),id});}
-   catch(err){if(err.code!==409)throw err;result=await gApi(googlePath(cal,id));if(result.extendedProperties?.private?.starId!==e.id||!remoteSupported(result))throw new Error('Google event ID conflict; this event was not overwritten.');const imported=googleToLocal(result,cal,e);if(localFingerprint(imported)!==localFingerprint(e)){await preserveConflict(e,result,cal);conflicts++;consumed.add(result.id);continue;}}
+   try{result=await writeGoogleEvent(cal,e,null,id);}
+   catch(err){if(err.code===400||err instanceof RangeError){trackRejected(errors,cal,e,err);continue;}if(err.code!==409)throw err;result=await gApi(googlePath(cal,id));if(result.extendedProperties?.private?.starId!==e.id||!remoteSupported(result))throw new Error('Google event ID conflict; this event was not overwritten.');const imported=googleToLocal(result,cal,e);if(localFingerprint(imported)!==localFingerprint(e)){await preserveConflict(e,result,cal);conflicts++;consumed.add(result.id);continue;}}
    await putGoogleEvent(linkGoogle(e,result,cal));consumed.add(result.id);uploaded++;
   }
   locals=await readAll();const localIds=new Set(locals.map(e=>e.id));
@@ -204,7 +234,7 @@ async function syncGoogleCalendar(manual=false){
    await putGoogleEvent(e);localIds.add(e.id);downloaded++;
   }
   events=await readAll();render();checkReminders();if(typeof queueWindowsSync==='function')queueWindowsSync();
-  gStatus('Synced at '+new Date().toLocaleTimeString()+'. '+uploaded+' sent, '+downloaded+' received.'+(conflicts?' '+conflicts+' conflict(s); Google version retained and conflicting edits saved as local copies when applicable.':'')+(skipped?' '+skipped+' unsupported or other-account event(s) skipped.':''));
+  gStatus((errors.length?'Partial sync at ':'Synced at ')+new Date().toLocaleTimeString()+'. '+uploaded+' sent, '+downloaded+' received.'+(errors.length?' '+errors.length+' event(s) not synced; local data retained. '+errors.slice(0,3).join(' | '):'')+(conflicts?' '+conflicts+' conflict(s); Google version retained and conflicting edits saved as local copies when applicable.':'')+(skipped?' '+skipped+' unsupported or other-account event(s) skipped.':''));
  }catch(err){gStatus(err.message||'Google sync failed. Local events are retained.');try{events=await readAll();render();}catch{}}
  finally{googleSyncBusy=false;gButtons();if(googleQueued){googleQueued=false;queueGoogleSync();}}
 }

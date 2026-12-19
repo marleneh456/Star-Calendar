@@ -90,3 +90,10 @@
 .duration-field{display:grid;gap:7px}
 .timing-preview{padding:10px;border:1px solid #cfc1ee;border-radius:8px;background:#fff;display:grid;gap:5px;font-size:12px;color:#302941;font-variant-numeric:tabular-nums}
 .timing-preview .timing-notice{font-weight:750;color:#6240ad}
+
+/* Date and time inputs on iPhone must fit inside the event editor. */
+#event-form{min-width:0;grid-template-columns:minmax(0,1fr)}
+#event-form label,#event-form .duration-field,#event-form .reminder-field{min-width:0;max-width:100%}
+#event-form input[type=date],#event-form input[type=time],#event-form select{display:block;min-width:0;max-width:100%;min-inline-size:0;max-inline-size:100%}
+#event-dialog{overflow-x:hidden}
+@media screen and (max-width:700px){#event-form{padding:16px;gap:12px}#event-form input:not([type=file]),#event-form select,#event-form textarea{font-size:16px}}

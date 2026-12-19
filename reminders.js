@@ -85,7 +85,7 @@ function readReminderField(){
 
 // Separate reminder history prevents repeat notifications on reload.
 // A change to date, time, or notice period creates a fresh schedule.
-function eventStart(e){return new Date(e.date+'T'+e.time+':00').getTime();}
+function eventStart(e){const t=String(e.time||'');return new Date(e.date+'T'+(/^\d{2}:\d{2}$/.test(t)?t+':00':t)).getTime();}
 function reminderKey(e){return JSON.stringify([e.id,e.date,e.time,e.reminderMinutes]);}
 function reminderEligible(e){return e.type!=='sticker'&&Number.isInteger(e.reminderMinutes)&&e.reminderMinutes>=0&&e.reminderMinutes<=10080&&!!e.time&&Number.isFinite(eventStart(e));}
 function reminderTransition(e,record,now){
