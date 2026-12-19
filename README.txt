@@ -83,6 +83,8 @@ companion and offline local calendar remain included.
 MEETING TIMING
 The start time is the actual meeting time. A reminder is computed
 separately, e.g. 4 PM minus 10 minutes = 3:50 PM. Choose a duration if
-needed, or leave it unspecified (Google receives a one-minute
-compatibility slot marked in Star Calendar metadata). Preview these values in
-the editor before saving. Existing synced durations remain editable.
+needed, or leave it unspecified. Sync first tries an unspecified end at
+the start time, then a same-minute compatibility end if required. Google
+may still display a time range or require the old one-minute slot.
+Previously synced start-only placeholders are upgraded on sync.
+Preview these values in the editor before saving. Real durations stay intact.

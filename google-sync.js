@@ -104,25 +104,48 @@ function nextDate(date,days=1){const d=parseDate(date);d.setDate(d.getDate()+day
 function localToGoogle(e){
  const allDay=!e.time;const start=allDay?{date:e.date}:{dateTime:new Date(eventStart(e)).toISOString()};
  const chosenDuration=eDuration(e);
- const duration=chosenDuration??1;
+ const duration=chosenDuration??0;
  const end=allDay?{date:nextDate(e.date)}:{dateTime:new Date(eventStart(e)+duration*60000).toISOString()};
  return {summary:e.title||'Calendar event',description:e.notes||'',start,end,reminders:{useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]},
-  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0'}}};
+  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0',starNoEndVersion:'2'}}};
+}
+// Prefer a true unspecified end. Some Google API implementations reject the
+// flag or equal timestamps. Keep any compatibility end in the same minute
+// if possible, and only use the older one-minute slot as a last resort.
+async function writeStartOnly(path,method,body,etag){
+ const t=new Date(body.start.dateTime).getTime();
+ const endFor=ms=>({dateTime:new Date(t+ms).toISOString()});
+ const variants=[
+  {...body,end:endFor(0),endTimeUnspecified:true},
+  {...body,end:endFor(1000),endTimeUnspecified:true},
+  {...body,end:endFor(1000)},
+  {...body,end:endFor(60000)}
+ ];
+ for(let i=0;i<variants.length;i++){
+  try{return await gApi(path,method,variants[i],etag);}
+  catch(err){if(err.code!==400||i===variants.length-1)throw err;}
+ }
 }
 async function writeGoogleEvent(cal,e,remote=null,id=null){
  const body=localToGoogle(e);
  if(id)body.id=id;
  const path=googlePath(cal,remote?.id||'');
  const method=remote?'PATCH':'POST';
- // The optional endTimeUnspecified flag can be rejected by Google.
- // Use valid explicit start/end timestamps plus our private no-end marker.
- // If an older remote event carries the flag, attempt to clear it only
- // when the user chooses a real duration.
- if(remote?.endTimeUnspecified===true&&eDuration(e)!==null){
-  try{return await gApi(path,method,{...body,endTimeUnspecified:false},remote.etag);}
-  catch(err){if(err.code!==400)throw err;}
+ if(e.time&&eDuration(e)===null)return writeStartOnly(path,method,body,remote?.etag);
+ if(remote?.endTimeUnspecified===true){
+  return gApi(path,method,{...body,endTimeUnspecified:false},remote.etag);
  }
  return gApi(path,method,body,remote?.etag);
+}
+function oldStartOnly(g){
+ const p=g.extendedProperties?.private||{};
+ return p.starNoEnd==='1'&&p.starNoEndVersion!=='2'&&
+  !!g.start?.dateTime&&!!g.end?.dateTime&&
+  new Date(g.end.dateTime)-new Date(g.start.dateTime)===60000;
+}
+function startOnlyFallback(g){
+ return g?.extendedProperties?.private?.starNoEnd==='1'&&
+  g.endTimeUnspecified!==true&&new Date(g.end?.dateTime)-new Date(g.start?.dateTime)>=60000;
 }
 function rejectedKey(cal,e){return JSON.stringify([cal.id,e.id,localFingerprint(e),e.googleEtag||'']);}
 function trackRejected(errors,cal,e,err){
@@ -142,13 +165,14 @@ function googleToLocal(g,cal,existing){
  const time=dt?pad(dt.getHours())+':'+pad(dt.getMinutes()):'';
  const overrides=g.reminders?.useDefault?(cal.defaultReminders||[]):(g.reminders?.overrides||[]);
  const reminder=overrides.find(r=>r.method==='popup'&&Number.isInteger(r.minutes)&&r.minutes>=0&&r.minutes<=10080);
- const actualDuration=dt?Math.max(1,Math.round((new Date(g.end.dateTime)-dt)/60000)):null;
- const durationMinutes=dt&&(g.endTimeUnspecified===true||(p.starNoEnd==='1'&&actualDuration===1))?null:actualDuration;
+ const elapsed=dt?new Date(g.end.dateTime)-dt:null;
+ const actualDuration=dt?Math.max(1,Math.round(elapsed/60000)):null;
+ const durationMinutes=dt&&(g.endTimeUnspecified===true||(p.starNoEnd==='1'&&elapsed>=0&&elapsed<=60000))?null:actualDuration;
  const e={...existing,id:existing?.id||p.starId||'google-'+g.id,date:day,time,title:p.starBlankTitle==='1'&&g.summary==='Calendar event'?'':g.summary||'',notes:g.description||'',images:existing?.images||[],color:Object.hasOwn(palette,p.starColor)?p.starColor:(existing?.color||'violet'),
   reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
  e.googleBase=localFingerprint(e);return e;
 }
-function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',googleBase:localFingerprint(e),durationMinutes:eDuration(e),googleDuration:eDuration(e)??1,googleConflict:false};}
+function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',googleBase:localFingerprint(e),durationMinutes:eDuration(e),googleDuration:eDuration(e),googleConflict:false};}
 function getTombstones(){const t=storageRead(G_DELETES,[]);return Array.isArray(t)?t:[];}
 function saveTombstones(list){localStorage.setItem(G_DELETES,JSON.stringify(list));}
 function queueGoogleDeletion(e){
@@ -165,7 +189,7 @@ async function preserveConflict(e,remote,cal){
 async function syncGoogleCalendar(manual=false){
  if(!ready||googleSyncBusy||$('event-dialog').open){if(manual)gStatus('Calendar is busy. Close the event editor and try again.');return;}
  if(!gConnected()){gButtons();if(manual)gStatus('Connect your Google account first.');return;}
- googleSyncBusy=true;gButtons();gStatus('Syncing with Google Calendar…');let conflicts=0,skipped=0,uploaded=0,downloaded=0;const errors=[];if(manual)rejectedEvents.clear();
+ googleSyncBusy=true;gButtons();gStatus('Syncing with Google Calendar…');let conflicts=0,skipped=0,uploaded=0,downloaded=0,compatibility=0;const errors=[];if(manual)rejectedEvents.clear();
  try{
   const cal=await ensureGoogleCalendar();
   let locals=await readAll();
@@ -202,7 +226,7 @@ async function syncGoogleCalendar(manual=false){
     if(dirty&&changed){await preserveConflict(e,r,cal);conflicts++;}
     else if(dirty){
      const rejected=rejectedEvents.get(rejectedKey(cal,e));if(rejected){errors.push(rejected);continue;}
-     try{const updated=await writeGoogleEvent(cal,e,r);await putGoogleEvent(linkGoogle(e,updated,cal));uploaded++;}
+     try{const updated=await writeGoogleEvent(cal,e,r);await putGoogleEvent(linkGoogle(e,updated,cal));if(startOnlyFallback(updated))compatibility++;uploaded++;}
      catch(err){if(err.code===412){conflicts++;continue;}if(err.code===400||err instanceof RangeError){trackRejected(errors,cal,e,err);continue;}throw err;}
     }else if(changed){await putGoogleEvent(googleToLocal(r,cal,e));downloaded++;}
     continue;
@@ -222,7 +246,7 @@ async function syncGoogleCalendar(manual=false){
    let result;
    try{result=await writeGoogleEvent(cal,e,null,id);}
    catch(err){if(err.code===400||err instanceof RangeError){trackRejected(errors,cal,e,err);continue;}if(err.code!==409)throw err;result=await gApi(googlePath(cal,id));if(result.extendedProperties?.private?.starId!==e.id||!remoteSupported(result))throw new Error('Google event ID conflict; this event was not overwritten.');const imported=googleToLocal(result,cal,e);if(localFingerprint(imported)!==localFingerprint(e)){await preserveConflict(e,result,cal);conflicts++;consumed.add(result.id);continue;}}
-   await putGoogleEvent(linkGoogle(e,result,cal));consumed.add(result.id);uploaded++;
+   await putGoogleEvent(linkGoogle(e,result,cal));if(startOnlyFallback(result))compatibility++;consumed.add(result.id);uploaded++;
   }
   locals=await readAll();const localIds=new Set(locals.map(e=>e.id));
   for(const r of remoteMap.values()){
@@ -233,8 +257,24 @@ async function syncGoogleCalendar(manual=false){
    if(localIds.has(e.id)){skipped++;continue;}
    await putGoogleEvent(e);localIds.add(e.id);downloaded++;
   }
+  // Upgrade already-synced one-minute placeholders, including ones imported
+  // on this device today. Never rewrite a real duration or a concurrent edit.
+  for(const e of await readAll()){
+   const r=remoteMap.get(e.googleEventId);
+   if(!r||e.googleCalendarId!==cal.id||!oldStartOnly(r)||!remoteSupported(r)||
+      eDuration(e)!==null||e.googleConflict||e.googleEtag!==(r.etag||'')||
+      localFingerprint(e)!==previousGoogleFingerprint(e))continue;
+   const rejected=rejectedEvents.get(rejectedKey(cal,e));if(rejected){errors.push(rejected);continue;}
+   try{
+    const updated=await writeStartOnly(googlePath(cal,r.id),'PATCH',{
+     start:r.start,extendedProperties:{private:{...r.extendedProperties.private,starNoEndVersion:'2'}}
+    },r.etag);
+    await putGoogleEvent(googleToLocal(updated,cal,e));uploaded++;
+    if(startOnlyFallback(updated))compatibility++;
+   }catch(err){if(err.code===412){conflicts++;continue;}if(err.code===400){trackRejected(errors,cal,e,err);continue;}throw err;}
+  }
   events=await readAll();render();checkReminders();if(typeof queueWindowsSync==='function')queueWindowsSync();
-  gStatus((errors.length?'Partial sync at ':'Synced at ')+new Date().toLocaleTimeString()+'. '+uploaded+' sent, '+downloaded+' received.'+(errors.length?' '+errors.length+' event(s) not synced; local data retained. '+errors.slice(0,3).join(' | '):'')+(conflicts?' '+conflicts+' conflict(s); Google version retained and conflicting edits saved as local copies when applicable.':'')+(skipped?' '+skipped+' unsupported or other-account event(s) skipped.':''));
+  gStatus((errors.length?'Partial sync at ':'Synced at ')+new Date().toLocaleTimeString()+'. '+uploaded+' sent, '+downloaded+' received.'+(errors.length?' '+errors.length+' event(s) not synced; local data retained. '+errors.slice(0,3).join(' | '):'')+(conflicts?' '+conflicts+' conflict(s); Google version retained and conflicting edits saved as local copies when applicable.':'')+(skipped?' '+skipped+' unsupported or other-account event(s) skipped.':'')+(compatibility?' Google required a one-minute compatibility slot for '+compatibility+' start-only event(s). Reminders remain correct.':''));
  }catch(err){gStatus(err.message||'Google sync failed. Local events are retained.');try{events=await readAll();render();}catch{}}
  finally{googleSyncBusy=false;gButtons();if(googleQueued){googleQueued=false;queueGoogleSync();}}
 }
