@@ -69,3 +69,25 @@ user Startup folder. Turn the setting off and choose Exit companion
 to stop it. To fully remove it, delete the extracted companion folder
 and %LOCALAPPDATA%\StarCalendarReminder after exiting.
 Keep the extracted folder in place if Start with Windows is enabled.
+
+FIXED VERSION - WINDOWS FILE REPLACEMENT
+This version avoids the previous "path is not of a legal form" error
+when overwriting the local schedule or notification-history file.
+A valid imported schedule now activates in memory even if the local
+cache cannot be saved.
+
+UPDATING FROM THE PREVIOUS VERSION
+1. Right-click the old companion tray icon and select Exit companion.
+2. Extract the updated ZIP and replace the old Windows-Reminders files
+   (or launch the companion from a permanent new folder).
+3. Run Start-Windows-Reminders.cmd. It loads the previously watched
+   schedule automatically. If needed select Watch / import schedule
+   file and pick your latest JSON.
+4. Choose View status and upcoming reminders. Check for the future
+   event and its due time. If the schedule contains zero reminders,
+   export again after saving an event with both a time and reminder.
+5. If you moved the companion to a new folder and use Start with
+   Windows, toggle Start with Windows off and on to update its shortcut.
+
+You do not need to redeploy your existing calendar website for this
+Windows companion fix. The full calendar files are still included.

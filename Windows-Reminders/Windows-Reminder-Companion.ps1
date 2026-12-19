@@ -32,11 +32,29 @@ function Read-JsonFile([string]$Path) {
     return (Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json)
 }
 function Write-JsonFile([string]$Path, $Value) {
+    $fullPath = [IO.Path]::GetFullPath($Path)
     $json = ConvertTo-Json -InputObject $Value -Depth 12 -Compress
-    $tmp = $Path + '.tmp'
-    [IO.File]::WriteAllText($tmp, $json, ([System.Text.UTF8Encoding]::new($false)))
-    if ([IO.File]::Exists($Path)) { [IO.File]::Replace($tmp, $Path, $null) }
-    else { [IO.File]::Move($tmp, $Path) }
+    $nonce = [Guid]::NewGuid().ToString('N')
+    $tmp = $fullPath + '.' + $nonce + '.tmp'
+    $backup = $fullPath + '.' + $nonce + '.bak'
+    try {
+        [IO.File]::WriteAllText($tmp, $json, ([System.Text.UTF8Encoding]::new($false)))
+        if ([IO.File]::Exists($fullPath)) {
+            # Windows PowerShell can marshal a null backup path as an illegal
+            # empty path. Use a real backup filename instead.
+            try { [IO.File]::Replace($tmp, $fullPath, $backup) }
+            catch {
+                # Some filesystems do not support atomic Replace. The temp
+                # file is complete, so copy over the destination if necessary.
+                if (-not [IO.File]::Exists($tmp)) { throw }
+                [IO.File]::Copy($tmp, $fullPath, $true)
+            }
+        } else { [IO.File]::Move($tmp, $fullPath) }
+    } finally {
+        foreach ($scratch in @($tmp, $backup)) {
+            try { if ([IO.File]::Exists($scratch)) { [IO.File]::Delete($scratch) } } catch {}
+        }
+    }
 }
 function Save-Settings {
     Write-JsonFile $script:settingsFile @{sourceFile=$script:sourceFile; sound=$script:sound}
@@ -77,17 +95,24 @@ function Refresh-Schedule([switch]$Force) {
     try {
         $payload = Read-JsonFile $script:sourceFile
         $validated = @(Get-ValidatedSchedule $payload)
-        # Retain the most recent valid schedule, even if the watched file is removed.
-        Write-JsonFile $script:snapshotFile @{format='star-calendar-windows-reminders';version=1;events=$validated}
+        # Activate a successfully parsed schedule even if its local cache
+        # cannot be persisted. A cache write must not discard valid reminders.
         $script:schedule = $validated
+        $script:lastStamp = $stamp
         $live = @{}
         foreach ($e in $validated) { $live[$e.id] = $true }
         foreach ($id in @($script:fired.Keys)) {
             if (-not $live.ContainsKey($id)) { $script:fired.Remove($id) }
         }
-        Save-History
-        $script:lastStamp = $stamp
         $script:syncStatus = 'Schedule synced at ' + (Get-Date -Format 'g') + ' (' + $validated.Count + ' reminders).'
+        $cacheWarnings = @()
+        try { Write-JsonFile $script:snapshotFile @{format='star-calendar-windows-reminders';version=1;events=$validated} }
+        catch { $cacheWarnings += 'Could not save a cached copy: ' + $_.Exception.Message }
+        try { Save-History }
+        catch { $cacheWarnings += 'Could not save notification history: ' + $_.Exception.Message }
+        if ($cacheWarnings.Count -gt 0) {
+            $script:syncStatus += ' Active for this session. ' + ($cacheWarnings -join ' ')
+        }
     } catch {
         $script:syncStatus = 'Could not read the latest file. Previous schedule retained. ' + $_.Exception.Message
         if ($Force) { throw }
@@ -118,7 +143,7 @@ function Check-Reminders {
     Show-Notice 'Star Calendar reminder' ($e.title + [Environment]::NewLine + $message)
     $script:fired[$e.id] = $now
     $script:lastAlert = $now
-    Save-History
+    try { Save-History } catch { $script:syncStatus += ' Notification was sent, but its history could not be saved.' }
 }
 function Set-Startup([bool]$Enable) {
     if ($Enable) {
@@ -193,7 +218,7 @@ function Show-Status {
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     $next = @($script:schedule | Where-Object { -not $script:fired.ContainsKey($_.id) -and $_.startMs + 300000 -ge $now } | Sort-Object dueMs | Select-Object -First 8)
     $description = @('Running in the Windows notification area. The website can be closed.','', $script:syncStatus, '', ('Watching: ' + $script:sourceFile), '', 'Upcoming reminders:')
-    if ($next.Count -eq 0) { $description += 'None scheduled.' }
+    if ($next.Count -eq 0) { $description += 'None scheduled. Verify that the imported schedule contains future timed events with reminders enabled.' }
     foreach ($e in $next) { $description += ($e.title + ' - ' + [DateTimeOffset]::FromUnixTimeMilliseconds($e.dueMs).LocalDateTime.ToString('g')) }
     $description += @('', 'Windows notifications and Do Not Disturb settings affect delivery. The companion must be running while the computer is awake.')
     [System.Windows.Forms.MessageBox]::Show(($description -join [Environment]::NewLine),'Star Calendar Reminders') | Out-Null
