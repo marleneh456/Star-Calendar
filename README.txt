@@ -70,3 +70,12 @@ menu, and select that file in the companion. The companion can run
 when the browser is closed and can optionally start with Windows.
 The computer must be awake and the user logged in. Keep the schedule
 synced after edits; a disconnected companion uses the last schedule.
+
+GOOGLE CALENDAR SYNC
+See GOOGLE-CALENDAR-SETUP.txt for the one-time Google Cloud OAuth setup.
+Use the same deployed HTTPS site, OAuth web client ID and Google account
+on laptop and phone. Text events and reminders sync to a dedicated Google
+calendar. Images and stickers stay local. Google handles phone reminders
+after sync, even when the Star Calendar site is closed. Access must be
+reauthorized when the short-lived browser token expires. The Windows
+companion and offline local calendar remain included.

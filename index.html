@@ -5,7 +5,7 @@
 <nav class="toolbar" aria-label="Calendar controls">
   <div class="brand"><span aria-hidden="true">✦</span> Star Calendar</div>
   <div class="navgroup"><button id="previous" title="Previous month" aria-label="Previous month">‹</button><select id="month" aria-label="Month"></select><select id="year" aria-label="Year"></select><button id="next" title="Next month" aria-label="Next month">›</button><button id="today">Today</button></div>
-  <div class="actions"><button id="backup" title="Download a backup of all events">Backup</button><button id="restore">Restore</button><button id="print">Print</button><button id="reminder-settings" aria-label="Reminder settings">🔔 Reminders</button><button id="add-sticker">✦ Add sticker</button><button class="primary" id="new-event">＋ Add event</button></div>
+  <div class="actions"><button id="backup" title="Download a backup of all events">Backup</button><button id="restore">Restore</button><button id="print">Print</button><button id="google-settings">Google sync</button><button id="reminder-settings" aria-label="Reminder settings">🔔 Reminders</button><button id="add-sticker">✦ Add sticker</button><button class="primary" id="new-event">＋ Add event</button></div>
 </nav>
 <div id="sticker-hint" class="sticker-hint" hidden><span>Choose any date square to place your sticker.</span><button id="cancel-sticker">Cancel</button></div>
 <section class="calendar" aria-label="Monthly calendar">
@@ -38,9 +38,17 @@
  <div class="reminder-warning">Without the Windows companion, keep this calendar open. Your browser may delay alerts in background tabs or when the device is sleeping. Desktop notifications require browser permission and are not supported everywhere.</div>
  </div>
 </dialog>
+<dialog id="google-dialog"><div class="settings-content">
+<header class="dialog-heading"><div><h2>Google Calendar sync</h2><p>Laptop and phone event sync</p></div><button class="close" type="button" id="google-close" aria-label="Close Google settings">×</button></header>
+<div class="settings-group"><label class="google-field">Google OAuth web client ID<input id="google-client-id" placeholder="...apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label><p>Use the same Google Cloud client ID and Google account on both devices. See GOOGLE-CALENDAR-SETUP.txt in the ZIP for the one-time setup.</p><button type="button" id="google-connect">Connect Google account</button><button type="button" id="google-disconnect" hidden>Disconnect this device</button></div>
+<div class="settings-group"><strong>Sync status</strong><p id="google-status" role="status">Not connected.</p><button type="button" id="google-sync-now" disabled>Sync now</button><label class="sound-option"><input type="checkbox" id="google-auto" checked> Automatically sync while connected</label><button type="button" id="google-open-calendar">Open Google Calendar</button></div>
+<div class="reminder-warning">Only events in the dedicated Star Calendar sync. Images and stickers remain local. Google access expires after a short period; reconnect when prompted. After a successful sync, Google Calendar handles phone reminders even if Star Calendar is closed.</div>
+</div></dialog>
 <input type="file" id="sticker-file" accept="image/*" multiple hidden>
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
 <script src="script.js" defer></script>
 <script src="reminders.js" defer></script>
 <script src="windows-sync.js" defer></script>
+<script src="google-config.js" defer></script>
+<script src="google-sync.js" defer></script>
 </body></html>

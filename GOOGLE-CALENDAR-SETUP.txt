@@ -1,0 +1,138 @@
+STAR CALENDAR - SIMPLE GOOGLE CALENDAR SETUP
+============================================
+
+Do these four parts in order. Set up Google once on your laptop,
+then connect the same Google account on your phone.
+
+PART 1 - GOOGLE CLOUD (ALREADY MOSTLY COMPLETED)
+------------------------------------------------
+Project: Sync Star Calendar
+
+If you've completed a step already, skip it.
+
+1. Go to https://console.cloud.google.com/
+2. Select the Sync Star Calendar project.
+3. In APIs & Services > Library, enable Google Calendar API.
+4. Open Google Auth Platform:
+   https://console.cloud.google.com/auth/overview?project=sync-star-calendar
+5. Click Get started if requested. Enter:
+   App name: Star Calendar
+   User support email: Your Gmail address
+   Audience: External
+   Contact email: Your Gmail address
+   Continue, accept the policy, and click Create.
+6. Click Audience > Test users > Add users.
+   Add your Gmail address if it is not already in the list.
+   Keep the app in Testing for personal use.
+7. Click Data Access > Add or remove scopes.
+   Scroll to Manually add scopes. Paste these two lines:
+
+   https://www.googleapis.com/auth/calendar.app.created
+   https://www.googleapis.com/auth/calendar.calendarlist.readonly
+
+   Click Add to table > Update, then Save if shown.
+8. Click Clients > Create client (or open your existing Star Calendar
+   client if you already created it).
+   Application type: Web application
+   Name: Star Calendar
+   Authorized JavaScript origins: click Add URI and enter
+       https://marleneh456.github.io
+   Leave Authorized redirect URIs empty.
+   Leave the AI-powered agent option unchecked.
+   Click Create or Save.
+9. Return to Clients and copy the Client ID that ends in
+   .apps.googleusercontent.com. Keep it handy for Part 3.
+
+You do NOT need a Client Secret, API key, or Google password.
+The authorized origin must match the domain you actually deploy to.
+Do not include the repository name in the authorized origin.
+
+PART 2 - DEPLOY THE CALENDAR ON GITHUB PAGES
+-------------------------------------------
+1. If you have an older Star Calendar, click Backup first and save
+   your backup JSON on your laptop.
+2. Extract this ZIP. Open the Star-Calendar folder.
+3. On GitHub, create a public repository named Star-Calendar
+   (or use your existing calendar repository).
+4. Upload these items to the repository root:
+
+   index.html
+   style.css
+   script.js
+   reminders.js
+   windows-sync.js
+   google-config.js
+   google-sync.js
+   assets/   (keep the folder and stars.webp inside it)
+
+   Do not upload the ZIP itself. Do not upload your personal backup
+   or reminder JSON files. Keep Windows-Reminders on your laptop.
+5. Click Commit changes.
+6. Open the repository's Settings > Pages.
+   Source: Deploy from a branch
+   Branch: main
+   Folder: / (root)
+   Click Save.
+7. Wait for GitHub Pages to finish publishing. Open the website link
+   shown on the Pages screen. If your repository is Star-Calendar,
+   the link should be:
+
+   https://marleneh456.github.io/Star-Calendar/
+
+   Use the actual published link if your repository has another name.
+8. If moving from an old local calendar, click Restore and import
+   your backup once. Do not upload the backup to GitHub.
+
+PART 3 - CONNECT GOOGLE ON YOUR LAPTOP
+-------------------------------------
+1. Open the published HTTPS calendar website in Chrome.
+2. Click Google sync.
+3. Paste the Client ID from Part 1.
+4. Click Connect Google account.
+5. Choose the same Gmail account you added as a test user.
+6. Allow both Calendar permissions when Google asks.
+7. Approve creating the separate Star Calendar calendar, if prompted.
+8. Click Sync now and confirm the status says Synced.
+9. Open https://calendar.google.com/ and check the Star Calendar
+   calendar. Create a test meeting in Star Calendar with a time
+   and a reminder a few minutes ahead. Save it and click Sync now.
+   Confirm that the meeting also appears in Google Calendar.
+
+If Google refuses sign-in, double-check the client ID, test user,
+and authorized origin. Allow a few minutes for Cloud changes.
+Local file:// pages cannot connect to Google; use GitHub Pages.
+
+PART 4 - CONNECT YOUR PHONE
+---------------------------
+1. Open the SAME published Star Calendar website on your phone.
+2. Click Google sync and paste the SAME Client ID.
+3. Connect the SAME Gmail account, then click Sync now.
+4. Install the official Google Calendar app on your iPhone or Android.
+5. Sign in with the SAME Gmail account.
+6. Make the Star Calendar calendar visible in the Google Calendar app.
+7. Enable Google Calendar notifications in your phone's settings
+   and check its notification settings.
+8. Test with a timed event and a reminder a few minutes before it.
+   Sync the event, then verify the phone receives a notification.
+
+WINDOWS 11 NOTIFICATIONS
+------------------------
+Keep the Windows-Reminders folder on your laptop. Use its START-HERE.txt
+for the separate Windows background companion. It is not necessary for
+phone notifications. The Windows companion must run and watch the
+latest synced Windows reminder JSON to notify when your website closes.
+
+IMPORTANT
+---------
+- Google sync requires Internet and valid Google authorization.
+  Sync now before closing the site. Reconnect if authorization expires.
+  Google Calendar handles mobile reminders after a successful sync;
+  unsynced edits will not reach your phone until the next sync.
+- Titles, dates, times, notes and supported reminders sync to the
+  dedicated Star Calendar. Photos and stickers remain on each device.
+- One-time events and single-day all-day events are supported. Recurring,
+  special and multi-day all-day Google events are skipped.
+- If both devices edit an event before syncing, Google is retained and
+  the conflicting local edit is kept as a local copy when applicable.
+- Keep a backup before syncing. The Google connection was not live
+  tested during development; test a sample event before relying on it.

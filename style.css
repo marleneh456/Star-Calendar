@@ -79,3 +79,10 @@
 .reminder-card button{background:#eee7fc;color:#49337c;border-color:#d6c8f2;padding:7px 10px;font-size:12px}
 .reminder-card button:last-child{background:#7453ba;color:white;border-color:#7453ba}
 @media print{#reminder-alerts,#reminder-dialog{display:none!important}}
+
+/* Google Calendar connection */
+.google-field{display:grid;gap:6px;font-weight:650}
+.google-field input{width:100%;min-width:0;padding:10px;border:1px solid #cfcadd;border-radius:8px;color:#25213c;background:#fff;font-size:12px}
+#google-dialog{width:min(510px,calc(100% - 20px))}
+#google-status{overflow-wrap:anywhere}
+@media print{#google-dialog{display:none!important}}
