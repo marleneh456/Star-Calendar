@@ -155,3 +155,30 @@
 .storage-stats>div{background:#f1edfb;border-radius:9px;padding:12px;display:grid;gap:6px}
 .storage-stats span{font-size:12px;color:#625b79}.storage-stats strong{font-size:18px;color:#35245a}
 @media(max-width:420px){#ds-dialog .settings-content,#sm-dialog .settings-content{padding:15px}.ds-grid button{padding:9px 6px;font-size:13px}}
+
+/* Always-accessible horizontal scrollbar for the large calendar grid. */
+@media screen{
+ .grid-scroll{overscroll-behavior-x:contain}
+ body.has-calendar-scrollbar .grid-scroll{scrollbar-width:none}
+ body.has-calendar-scrollbar .grid-scroll::-webkit-scrollbar{height:0}
+ body.has-calendar-scrollbar{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+ .calendar-scrollbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:1000;
+  display:flex;align-items:center;gap:8px;
+  padding:7px max(12px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+  background:#17172b;border-top:1px solid #514c73;box-shadow:0 -3px 12px #0008;
+ }
+ .calendar-scrollbar button{height:34px;min-width:38px;padding:0 9px;font-size:25px;line-height:1;color:#e8e1ff;background:#302a49;border-color:#625881;touch-action:manipulation}
+ .calendar-scrollbar button:disabled{opacity:.38;cursor:default}
+ #calendar-scroll-position{
+  --scroll-thumb:25%;flex:1;min-width:0;height:34px;margin:0;appearance:none;-webkit-appearance:none;
+  background:transparent;cursor:ew-resize;touch-action:none;
+ }
+ #calendar-scroll-position::-webkit-slider-runnable-track{height:16px;background:#34334e;border-radius:9px;border:1px solid #5c5878}
+ #calendar-scroll-position::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;height:16px;width:var(--scroll-thumb);min-width:28px;border-radius:9px;background:#bcb2e5;border:1px solid #e3dbff;margin-top:-1px}
+ #calendar-scroll-position::-moz-range-track{height:16px;background:#34334e;border-radius:9px;border:1px solid #5c5878}
+ #calendar-scroll-position::-moz-range-thumb{height:16px;width:var(--scroll-thumb);min-width:28px;border-radius:9px;background:#bcb2e5;border:1px solid #e3dbff}
+ body.has-calendar-scrollbar #reminder-alerts{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+}
+@media print{.calendar-scrollbar{display:none!important}body.has-calendar-scrollbar{padding-bottom:0}}
+@media(forced-colors:active){#calendar-scroll-position{appearance:auto;-webkit-appearance:auto}}

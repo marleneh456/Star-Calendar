@@ -121,3 +121,11 @@ both devices before any explicit replacement. No token is included.
 
 SUNDAY START
 Calendar weeks now start on Sunday and end on Saturday. Week 1 is the Sunday-start week containing January 1. Existing event dates, images, stickers and sync data are unchanged.
+
+HORIZONTAL SCROLLING
+When the calendar is wider than the screen, a purple horizontal scrollbar
+is available at the bottom of the window even halfway down the month.
+Drag it with a mouse or finger, click either arrow, or press the keyboard
+Left / Right arrow keys. Touch swiping the calendar itself still works.
+Arrow keys inside event inputs and selected stickers keep their existing
+editing controls. Printing and wide-screen calendar layout are unchanged.
