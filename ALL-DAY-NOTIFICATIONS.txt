@@ -1,56 +1,40 @@
-ALL-DAY NOTIFICATIONS — GOOGLE-ONLY FIX
-========================================
-The blue event belongs to My calendar. The purple event belongs to the
-separate Star Calendar. Their Google notification defaults are separate.
-No new API, Client ID, server, or payment is required.
+ALL-DAY NOTIFICATIONS — PLEASE KEEP YOUR SELECTED TIME
+=====================================================
+No new API, Client ID, server or payment is required.
 
-ONE-TIME SETUP FOR A 9:00 PM SAME-DAY PHONE ALERT
-1. On Google Calendar, open Menu > Settings > Star Calendar (the purple
-   calendar, not My calendar).
-2. Find All-day event notifications, add/edit a notification and choose
-   Day of the event at 9:00 PM. Save. If the phone does not offer the
-   calendar-wide setting, use calendar.google.com on the laptop:
-   Settings > Settings for my calendars > Star Calendar >
-   All-day event notifications.
-3. Update the website files and refresh. In Star Calendar, edit the event
-   called New meeting (you do not have to delete it or recreate it).
-4. Turn on All-day event.
-5. Under All-day notification, choose Choose notification day and time.
-   Set Day of the event and 9:00 PM.
-6. Under Phone notification, select Use matching Google all-day default.
-   Save and click Google sync > Sync now.
-7. Open the event in Google Calendar. Check that its notification shows
-   Day of the event at 9:00 PM. Test a future sample before relying on it.
+For a different same-day notification time on each all-day event:
+1. Edit the event in Star Calendar and turn on All-day event.
+2. Choose the notification day and time (for example, Day of the event,
+   9:00 PM).
+3. Choose Keep specific time (set in Google Calendar). Save and sync.
+4. Reopen your event in Star Calendar and choose Open this event in
+   Google Calendar. In Google's event editor, set its notification to
+   Day of the event at 9:00 PM and save. Do this again if you change the
+   desired notification time in Star Calendar.
+5. Verify the Google event's bell before relying on a phone reminder.
 
-The website now explicitly sends useDefault:true for that choice instead
-of sending an empty notification list. Google follows the default that
-you configured for Star Calendar. If the default is different, the phone
-alert will also be different. This default applies to every all-day event
-on that calendar that uses defaults. Changing the desired local clock
-time does not automatically change the Google calendar-wide default.
+Your selected clock time is now retained separately from Google's returned
+notification settings, including when Google reports a different default.
+Ordinary Star Calendar edits preserve event-specific Google notifications.
+If you change the desired same-day time in Star Calendar, an existing
+Google notification will be preserved until you update it in Google.
+New all-day events with individual same-day reminders need step 4.
 
-DIFFERENT TIME FOR JUST ONE EVENT
-If you want another time, choose Set this specific time in Google
-Calendar under Phone notification. Save and sync, then open the event
-in Star Calendar and click Open this event in Google Calendar.
-In Google, Edit > Notifications > Custom > Day of the event at the desired
-time > Save. Ordinary edits in Star Calendar preserve manual overrides
-where possible. The website stores your desired time for local/Windows
-notifications and can sync the selection between your devices.
+OPTIONAL: ONE DEFAULT FOR ALL EVENTS
+Choose Use calendar-wide Google default only if you want the same Google
+notification rule for all events that inherit it. Configure it under
+Google Calendar Settings > Star Calendar > All-day event notifications
+(not My calendar). Google follows the calendar default, regardless of
+the time selected in Star Calendar. Changing that default can affect
+other events. The preferred option is the specific-time option above.
 
-If you want a custom notification on a day BEFORE the all-day event, you
-can set it directly in Star Calendar; Google accepts nonnegative reminder
-offsets. Normal timed events still use their existing automatic reminders.
+WHY THIS IS NECESSARY
+The public Google Calendar API documents reminder offsets of 0 to 40320
+minutes BEFORE an event starts. An all-day event starts at midnight; a
+notification at 9 PM the same day requires a negative offset. Google's
+own app can set it, but the public API cannot reliably write that offset.
+No fake timed event or second calendar entry is added.
+Reminders before the day of the event and ordinary timed-event reminders
+can still be set automatically and synced using the existing API.
 
-WHY THIS CHANGE
-Google's public Calendar API only documents nonnegative notification
-offsets before the start (midnight) of an all-day event. A same-day 9 PM
-notification is 1260 minutes AFTER midnight. Sending -1260 is rejected or
-may be clamped to midnight; it is not a reliable solution. Google's own
-UI supports these alerts, and the default-inheritance flag is the public
-API workaround. I cannot directly verify the exact same-day time via the
-API if Google omits it, so check the bell in the actual Google event.
-
-Docs:
-https://developers.google.com/workspace/calendar/api/v3/reference/events/update
-https://support.google.com/calendar/answer/37242
+https://developers.google.com/workspace/calendar/api/v3/reference/events

@@ -37,7 +37,7 @@ function populateReminderFields(event){
  $('all-day-reminder-mode').value=all?.mode||'none';
  $('all-day-notice-days').value=String(all?.days??0);
  $('all-day-notice-time').value=all?.time||'09:00';
- $('all-day-phone-mode').value=all?.phone==='default'||!event?'default':'manual';
+ $('all-day-phone-mode').value=all?.phone==='default'?'default':'manual';
  populateDuration(eDuration(event));refreshReminderFields();
 }
 function refreshReminderFields(){
@@ -59,12 +59,16 @@ function refreshReminderFields(){
  const usingDefault=sameDay&&$('all-day-phone-mode').value==='default';
  const chosenTime=$('all-day-notice-time').value;
  const formatted=chosenTime?new Date('2000-01-01T'+chosenTime).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'the chosen time';
- $('all-day-reminder-help').textContent=mode==='default'?'Google follows the all-day notification defaults of Star Calendar, not My calendar. Configure them once in Google Calendar.':mode==='google'?'The notification is managed in Google Calendar and will not be overwritten by ordinary event edits.':usingDefault?'Set the Star Calendar all-day default in Google Calendar to Day of the event at '+formatted+'. Star Calendar asks Google to use that default for this event. If the default differs, the phone notification will differ too.':sameDay?'Local and Windows reminders use '+formatted+'. After syncing, open this event in Google Calendar, choose Edit → Notifications → Custom, and set Day of the event at '+formatted+'. The public API cannot reliably set this clock time itself.':customAll?'This notification is synced to Google and used for local and Windows reminders.':'';
+ $('all-day-reminder-help').textContent=mode==='default'?'Google follows the all-day notification defaults of Star Calendar, not My calendar. Configure them once in Google Calendar.':mode==='google'?'The notification is managed in Google Calendar and will not be overwritten by ordinary event edits.':usingDefault?'Set the Star Calendar all-day default in Google Calendar to Day of the event at '+formatted+'. Star Calendar asks Google to use that default for this event. If the default differs, the phone notification will differ too.':sameDay?'Your selected time stays '+formatted+' in Star Calendar. For the phone, save and sync, then open this Google event and set its notification to Day of the event at '+formatted+'. If you change the time later, update the Google notification too.':customAll?'This notification is synced to Google and used for local and Windows reminders.':'';
  $('all-day-google-open').hidden=!(mode==='default'||mode==='google'||sameDay)||timed;
  $('all-day-event-open').hidden=timed||!editing?.googleEventId;
  const detail=$('all-day-sync-detail');
  detail.hidden=timed||!editing?.googleEventId||(!sameDay&&mode!=='default'&&mode!=='google');
- detail.textContent=editing?.googleReminderState==='default'?'Last synced: Google reports that calendar defaults are enabled. Verify the time in Google Calendar.':editing?.googleReminderState==='override'?'Last synced: Google returned a notification override. Open the event to check the exact time.':'Last synced: Google did not report a usable notification time. Open the event to verify or set it.';
+ const requested=readAllDayField(),requestedOffset=requested?.mode==='custom'?requested.days*1440-Number(requested.time.slice(0,2))*60-Number(requested.time.slice(3)):null;
+ const actual=editing?.googleReportedReminder;
+ detail.textContent=editing?.googleReminderState==='default'?'Google currently uses calendar-wide defaults, which can differ from your saved time. For an individual time, select the specific-time option.':
+  editing?.googleReminderState==='override'&&Number.isInteger(actual)&&actual===requestedOffset?'Google reports a notification matching your selected time.':
+  editing?.googleReminderState==='override'?'Google reports an existing notification. Verify its time in Google Calendar; your saved selection will not change.':'Google has not confirmed a matching notification. Open the Google event to set or verify it.';
  refreshDurationFields();refreshTimingPreview();
 }
 for(const id of ['event-time','event-all-day','event-reminder','all-day-reminder-mode','all-day-notice-days','all-day-notice-time','all-day-phone-mode']){

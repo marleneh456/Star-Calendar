@@ -114,11 +114,17 @@ function allDayGoogleOffset(r){
  if(r?.mode!=='custom')return null;
  const [h,m]=r.time.split(':').map(Number);return r.days*1440-h*60-m;
 }
-function googleAllDayReminder(g,p){
+function googleAllDayReminder(g,p,existing=null){
  if(!g.start?.date)return null;
  let saved=null;
  try{saved=JSON.parse(p.starAllDayReminder||'null');if(!validAllDayReminder(saved))saved=null;}catch{}
- if(g.reminders?.useDefault===true)return saved?.mode==='custom'&&saved.phone==='default'?saved:{mode:'default'};
+ // Star's requested clock time is independent of Google's actual alarm.
+ // In particular Google can return a different default, omit a same-day
+ // override, or return a normalized value. Never replace a saved selection.
+ if(saved?.mode==='custom')return saved;
+ // Recover older linked events if Google's private metadata is missing.
+ if(!Object.hasOwn(p,'starAllDayReminder')&&allDayReminder(existing)?.mode==='custom')return allDayReminder(existing);
+ if(g.reminders?.useDefault===true)return {mode:'default'};
  const overrides=g.reminders?.overrides||[];
  if(overrides.length===1&&overrides[0].method==='popup'&&Number.isInteger(overrides[0].minutes)){
   const n=overrides[0].minutes,days=Math.ceil(n/1440),clock=days*1440-n;
@@ -126,7 +132,6 @@ function googleAllDayReminder(g,p){
   return {mode:'google'};
  }
  if(overrides.length)return {mode:'google'};
- if(saved?.mode==='custom'&&allDayGoogleOffset(saved)<0)return saved;
  if(saved?.mode==='google'||saved?.mode==='default'&&!g.reminders)return saved;
  if(!g.reminders)return {mode:'google'};
  return null;
@@ -171,7 +176,15 @@ async function writeGoogleEvent(cal,e,remote=null,id=null){
  // edits, including values not exposed by Google's public API.
  if(remote?.start?.date&&!e.time){
   const before=googleAllDayReminder(remote,remote.extendedProperties?.private||{});
-  if(allDayReminder(e)?.mode==='google'||JSON.stringify(before)===JSON.stringify(allDayReminder(e)))delete body.reminders;
+  const after=allDayReminder(e);
+  const manualSameDay=after?.mode==='custom'&&allDayGoogleOffset(after)<0&&after.phone!=='default';
+  // A changed requested same-day time cannot be applied through the public
+  // API. Keep the existing event-specific notification until the user edits
+  // it in Google, rather than clearing it or resetting to a default.
+  // Switching away from a calendar default explicitly disables inheritance.
+  const switchingOffDefault=manualSameDay&&remote.reminders?.useDefault===true&&(before?.phone==='default'||before?.mode==='default');
+  if(after?.mode==='google'||(manualSameDay&&!switchingOffDefault)||
+     JSON.stringify(before)===JSON.stringify(after))delete body.reminders;
  }
  if(remote?.start?.dateTime&&body.start.date){
   body.start={...body.start,dateTime:null,timeZone:null};
@@ -212,6 +225,12 @@ function googleEventURL(raw){
  try{const u=new URL(raw);return u.protocol==='https:'&&u.hostname==='calendar.google.com'?u.href:'';}catch{return '';}
 }
 function googleReminderState(g){return g.reminders?.useDefault===true?'default':g.reminders?.overrides?.length?'override':'unverified';}
+function reportedGoogleReminder(g){
+ const overrides=g.reminders?.overrides||[];
+ if(g.reminders?.useDefault===true)return null;
+ if(overrides.length===1&&overrides[0].method==='popup'&&Number.isInteger(overrides[0].minutes))return overrides[0].minutes;
+ return null;
+}
 function googleToLocal(g,cal,existing){
  const p=g.extendedProperties?.private||{};
  const day=g.start.date||key(new Date(g.start.dateTime));
@@ -223,10 +242,10 @@ function googleToLocal(g,cal,existing){
  const actualDuration=dt?Math.max(1,Math.round(elapsed/60000)):null;
  const durationMinutes=dt&&(g.endTimeUnspecified===true||(p.starNoEnd==='1'&&elapsed>=0&&elapsed<=60000))?null:actualDuration;
  const e={...existing,id:existing?.id||p.starId||'google-'+g.id,date:day,time,title:p.starBlankTitle==='1'&&g.summary==='Calendar event'?'':g.summary||'',notes:g.description||'',images:existing?.images||[],color:Object.hasOwn(palette,p.starColor)?p.starColor:(existing?.color||'violet'),
-  category:eventCategory({category:p.starCategory}),allDayReminder:googleAllDayReminder(g,p),reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEventUrl:googleEventURL(g.htmlLink)||googleEventURL(existing?.googleEventUrl),googleReminderState:googleReminderState(g),googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
+  category:eventCategory({category:p.starCategory}),allDayReminder:googleAllDayReminder(g,p,existing),reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEventUrl:googleEventURL(g.htmlLink)||googleEventURL(existing?.googleEventUrl),googleReminderState:googleReminderState(g),googleReportedReminder:reportedGoogleReminder(g),googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
  e.googleBase=localFingerprint(e);return e;
 }
-function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEventUrl:googleEventURL(g.htmlLink)||googleEventURL(e.googleEventUrl),googleReminderState:googleReminderState(g),googleEtag:g.etag||'',googleBase:localFingerprint(e),durationMinutes:eDuration(e),googleDuration:eDuration(e),googleConflict:false};}
+function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEventUrl:googleEventURL(g.htmlLink)||googleEventURL(e.googleEventUrl),googleReminderState:googleReminderState(g),googleReportedReminder:reportedGoogleReminder(g),googleEtag:g.etag||'',googleBase:localFingerprint(e),durationMinutes:eDuration(e),googleDuration:eDuration(e),googleConflict:false};}
 function getTombstones(){const t=storageRead(G_DELETES,[]);return Array.isArray(t)?t:[];}
 function saveTombstones(list){localStorage.setItem(G_DELETES,JSON.stringify(list));}
 function queueGoogleDeletion(e){
@@ -236,7 +255,7 @@ function queueGoogleDeletion(e){
  saveTombstones(list);
 }
 async function putGoogleEvent(e){await write(store=>store.put(e));}
-function conflictCopy(e){const c={...e,id:uniqueID(),googleConflict:true};for(const k of ['googleCalendarId','googleEventId','googleEventUrl','googleReminderState','googleEtag','googleBase','googleDuration'])delete c[k];return c;}
+function conflictCopy(e){const c={...e,id:uniqueID(),googleConflict:true};for(const k of ['googleCalendarId','googleEventId','googleEventUrl','googleReminderState','googleReportedReminder','googleEtag','googleBase','googleDuration'])delete c[k];return c;}
 async function preserveConflict(e,remote,cal){
  const copy=conflictCopy(e);await write(store=>{store.put(copy);if(remote&&remoteSupported(remote))store.put(googleToLocal(remote,cal,e));else store.delete(e.id);});
 }
@@ -276,13 +295,15 @@ async function syncGoogleCalendar(manual=false){
     if(!r){if(dirty){await preserveConflict(e,null,cal);conflicts++;}else await write(store=>store.delete(e.id));continue;}
     consumed.add(r.id);
     if(!remoteSupported(r)){skipped++;continue;}
-    const changed=(r.etag||'')!==e.googleEtag||localFingerprint(googleToLocal(r,cal,e))!==baseline;
-    if(dirty&&changed){await preserveConflict(e,r,cal);conflicts++;}
+    const imported=googleToLocal(r,cal,e);
+    const remoteVersionChanged=(r.etag||'')!==e.googleEtag;
+    const changed=remoteVersionChanged||localFingerprint(imported)!==baseline;
+    if(dirty&&(remoteVersionChanged||(!r.etag&&changed))){await preserveConflict(e,r,cal);conflicts++;}
     else if(dirty){
      const rejected=rejectedEvents.get(rejectedKey(cal,e));if(rejected){errors.push(rejected);continue;}
      try{const updated=await writeGoogleEvent(cal,e,r);await putGoogleEvent(linkGoogle(e,updated,cal));if(startOnlyFallback(updated))compatibility++;uploaded++;}
      catch(err){if(err.code===412){conflicts++;continue;}if(err.code===400||err instanceof RangeError){trackRejected(errors,cal,e,err);continue;}throw err;}
-    }else if(changed||(!e.googleEventUrl&&r.htmlLink)||e.googleReminderState!==googleReminderState(r)){await putGoogleEvent(googleToLocal(r,cal,e));downloaded++;}
+    }else if(changed||(!e.googleEventUrl&&r.htmlLink)||e.googleReminderState!==googleReminderState(r)||e.googleReportedReminder!==reportedGoogleReminder(r)){await putGoogleEvent(imported);downloaded++;}
     continue;
    }
    if(!syncableLocal(e))continue;
