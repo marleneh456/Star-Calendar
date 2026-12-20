@@ -20,7 +20,15 @@ const key = d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseDate = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
 const dateText = s=>parseDate(s).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 const dayOfYear=d=>Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/86400000)+1;
-function isoWeek(d){const u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()+4-(u.getUTCDay()||7));return Math.ceil(((u-Date.UTC(u.getUTCFullYear(),0,1))/86400000+1)/7);}
+// Sunday-based weeks: week 1 is the week containing January 1.
+function sundayWeek(d){
+ const u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+ u.setUTCDate(u.getUTCDate()-u.getUTCDay());
+ const end=new Date(u);end.setUTCDate(end.getUTCDate()+6);
+ const first=new Date(Date.UTC(end.getUTCFullYear(),0,1));
+ first.setUTCDate(first.getUTCDate()-first.getUTCDay());
+ return 1+Math.round((u-first)/604800000);
+}
 function status(s){$('status').textContent=s;}
 function element(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
 function addYear(y){if(![...$('year').options].some(o=>Number(o.value)===y)){$('year').add(new Option(y,y));const options=[...$('year').options].sort((a,b)=>Number(a.value)-Number(b.value));$('year').replaceChildren(...options);}}
@@ -41,14 +49,14 @@ function eventCard(e){
 }
 function render(){
  const y=displayed.getFullYear(), m=displayed.getMonth();addYear(y);$('year').value=y;$('month').value=m;$('month-title').textContent=months[m];$('year-title').textContent=y;
- const grid=$('calendar-grid');grid.replaceChildren();['WK','MON','TUE','WED','THU','FRI','SAT','SUN'].forEach((s,i)=>grid.append(element('div','weekday'+(i>=6?' weekend':''),s)));
- const start=new Date(y,m,1);start.setDate(1-(start.getDay()+6)%7);const last=new Date(y,m+1,0);const weeks=Math.ceil(((new Date(y,m,1).getDay()+6)%7+last.getDate())/7);
+ const grid=$('calendar-grid');grid.replaceChildren();['WK','SUN','MON','TUE','WED','THU','FRI','SAT'].forEach((s,i)=>grid.append(element('div','weekday'+(i===1||i===7?' weekend':''),s)));
+ const start=new Date(y,m,1);start.setDate(1-start.getDay());const last=new Date(y,m+1,0);const weeks=Math.ceil((new Date(y,m,1).getDay()+last.getDate())/7);
  const byDate=new Map();for(const e of events){if(e.type==='sticker')continue;if(!byDate.has(e.date))byDate.set(e.date,[]);byDate.get(e.date).push(e);}
  for(let w=0;w<weeks;w++){
- const monday=new Date(start);monday.setDate(start.getDate()+w*7);grid.append(element('div','week-number',pad(isoWeek(monday))));
+ const sunday=new Date(start);sunday.setDate(start.getDate()+w*7);grid.append(element('div','week-number',pad(sundayWeek(sunday))));
  for(let i=0;i<7;i++){
-  const d=new Date(monday);d.setDate(monday.getDate()+i);const s=key(d);
-  const cell=element('div','day'+(i>=5?' weekend':'')+(d.getMonth()!==m?' outside':'')+(s===key(today)?' today':''));
+  const d=new Date(sunday);d.setDate(sunday.getDate()+i);const s=key(d);
+  const cell=element('div','day'+(i===0||i===6?' weekend':'')+(d.getMonth()!==m?' outside':'')+(s===key(today)?' today':''));
   cell.dataset.date=s;const top=element('div','date-top');top.append(element('span','day-number',d.getDate()));
   top.append(element('span','day-year','Day '+pad(dayOfYear(d),3)+(d.getMonth()!==m?' '+months[d.getMonth()].slice(0,3).toUpperCase():'')));
   const add=element('button','day-add','+');add.type='button';add.setAttribute('aria-label','Add event on '+dateText(s));add.addEventListener('click',ev=>{ev.stopPropagation();openEditor(s);});top.append(add);cell.append(top);

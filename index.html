@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16182f"><title>Star Calendar</title><link rel="stylesheet" href="style.css?v=device-sync-8"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16182f"><title>Star Calendar</title><link rel="stylesheet" href="style.css?v=sunday-start-9"></head>
 <body>
 <main class="app">
 <nav class="toolbar" aria-label="Calendar controls">
@@ -9,7 +9,7 @@
 </nav>
 <div id="sticker-hint" class="sticker-hint" hidden><span>Choose any date square to place your sticker.</span><button id="cancel-sticker">Cancel</button></div>
 <section class="calendar" aria-label="Monthly calendar">
-  <header class="month-heading"><h1><span id="month-title"></span> <span id="year-title"></span></h1><div class="calendar-meta"><strong>MONTHLY CALENDAR</strong><span>ISO WEEK NUMBERS / MONDAY START</span><span>DAY OF YEAR</span></div></header>
+  <header class="month-heading"><h1><span id="month-title"></span> <span id="year-title"></span></h1><div class="calendar-meta"><strong>MONTHLY CALENDAR</strong><span>WEEK NUMBERS / SUNDAY START</span><span>DAY OF YEAR</span></div></header>
   <div class="grid-scroll" tabindex="0" aria-label="Calendar grid; scroll horizontally on small screens"><div id="calendar-grid"></div></div>
   <footer><span>Click any date to add an event. Click an event to edit it.</span><span id="month-count"></span></footer>
 </section>
@@ -64,10 +64,10 @@
 <div class="settings-group"><strong>Backups</strong><div class="ds-grid"><button id="sm-backup">Download Local Backup</button><button id="sm-restore">Restore Backup</button></div><button id="sm-sync">Open Device Sync</button><p>Keep a private backup before clearing browser data or changing devices.</p></div></div></dialog>
 <input type="file" id="sticker-file" accept="image/*" multiple hidden>
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
-<script src="script.js?v=device-sync-8" defer></script>
-<script src="reminders.js?v=device-sync-8" defer></script>
-<script src="windows-sync.js?v=device-sync-8" defer></script>
+<script src="script.js?v=sunday-start-9" defer></script>
+<script src="reminders.js?v=sunday-start-9" defer></script>
+<script src="windows-sync.js?v=sunday-start-9" defer></script>
 <script src="google-config.js" defer></script>
-<script src="google-sync.js?v=device-sync-8" defer></script>
-<script src="device-sync.js?v=device-sync-8" defer></script>
+<script src="google-sync.js?v=sunday-start-9" defer></script>
+<script src="device-sync.js?v=sunday-start-9" defer></script>
 </body></html>

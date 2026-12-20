@@ -118,3 +118,6 @@ Full calendar data, including photos and stickers, is now transferable to
 the same website on laptop and phone using Device Sync. This is separate
 from Google Calendar sync and the Windows reminder companion. Back up
 both devices before any explicit replacement. No token is included.
+
+SUNDAY START
+Calendar weeks now start on Sunday and end on Saturday. Week 1 is the Sunday-start week containing January 1. Existing event dates, images, stickers and sync data are unchanged.
