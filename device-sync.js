@@ -64,7 +64,7 @@ async function uploadRecord(item,knownParts){const parts=[];for(let off=0;off<it
 async function downloadRecord(id,d){validateDescriptor(d);const bytes=new Uint8Array(d.size);let pos=0;for(const p of d.parts){const f=await getFile(partPath(p.hash),chunkSize);if(f.bytes.length!==p.size||await digest(f.bytes)!==p.hash)throw Error('A shared data chunk is damaged. Your calendar was not replaced.');bytes.set(f.bytes,pos);pos+=p.size;}if(await digest(bytes)!==d.hash)throw Error('Calendar record checksum mismatch.');const item=clean(JSON.parse(decodeText(bytes)));if(item.id!==id)throw Error('Calendar record ID mismatch.');return item;}
 const sortedMap=m=>[...m].sort(([a],[b])=>a<b?-1:a>b?1:0);
 function sameEntries(a,b){return a.size===b.size&&[...a].every(([id,d])=>b.get(id)?.hash===d.hash);}
-function idle(){return ready&&!busy&&!stickerSaving&&!gesture.size&&!el('event-dialog').open&&!googleSyncBusy;}
+function idle(){return ready&&!busy&&!stickerSaving&&!stickerGestureActive&&!pasteSaving&&!gesture.size&&!el('event-dialog').open&&!googleSyncBusy;}
 function signatures(records){return canonical(records.map(clean).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
 async function replaceAtomic(before,next){
  if(!idle())throw Error('Finish editing before applying the shared calendar.');

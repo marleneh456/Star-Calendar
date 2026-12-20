@@ -129,3 +129,73 @@ Drag it with a mouse or finger, click either arrow, or press the keyboard
 Left / Right arrow keys. Touch swiping the calendar itself still works.
 Arrow keys inside event inputs and selected stickers keep their existing
 editing controls. Printing and wide-screen calendar layout are unchanged.
+
+COPY AND PASTE CALENDAR ITEMS
+-----------------------------
+1. Click Select items, or hold Ctrl (Windows) / Cmd (Mac) while clicking an
+   event or sticker. On a phone, tap Select items and tap each item.
+2. Select as many events and stickers as you want, including different dates
+   or months. Select all shown selects all items in the visible calendar.
+3. Click Copy or press Ctrl+C / Cmd+C. The full calendar records are copied:
+   titles, line breaks in notes, event colors and categories, photos, dates,
+   times, durations, reminder settings, sticker size, position and rotation.
+4. Click Paste, then click/tap the destination date. You can also click an
+   empty date or its date number in selection mode and press Ctrl+V / Cmd+V.
+   For a selection spanning multiple dates, the earliest selected date maps
+   to the destination; all day offsets stay the same.
+5. The pasted records are new independent copies with new IDs. The originals
+   remain unchanged. Use Done selecting or Clear selection to return to editing.
+   Repeat Paste to make additional copies. Press Escape to cancel selection.
+
+The item clipboard is kept in memory for the current open calendar and works
+offline. The browser may also allow formatted HTML and plain-text clipboard
+copies for other applications. The original event title and notes fields are
+plain-text fields; their displayed calendar formatting is preserved rather
+than introducing a new rich-text editor. Normal text copy/paste inside the
+event editor is unchanged. Google-managed notification overrides on an
+existing linked Google event are not transferable to a new independent event;
+the saved local reminder settings are copied.
+
+MOVE OR DELETE STICKERS
+-----------------------
+- Drag any sticker with the mouse or your finger to any date box in the
+  current calendar, including the gray dates from adjacent months.
+- To reach an off-screen day, keep dragging near a horizontal or vertical
+  edge of the calendar. It scrolls while you drag. Release over a date
+  square to save its new location. Releasing outside the calendar cancels.
+- Tap/click a sticker to show its controls. Click/tap the red X to delete
+  just that sticker, or choose Delete sticker in the selection toolbar.
+  On a keyboard, select a sticker and press Delete. Confirm the deletion.
+- Stickers can now be moved and deleted without leaving Select items mode.
+  A tap toggles item selection; a drag moves the sticker without toggling it.
+  The currently active sticker has its own controls. Copy/paste still
+  duplicates selected records rather than moving them.
+- While Paste is waiting for a destination, tap a date to paste or choose
+  Cancel paste to return to moving stickers.
+- Sticker movement/deletion is saved in the existing calendar storage and
+  is included in normal device synchronization.
+
+EVENT EDITOR CONTROLS
+---------------------
+Every date box has a visible + button that opens Add Event, even if Select
+items, Paste, or Add sticker mode was active. The Add event toolbar button
+works the same way. Starting a new event leaves selected and copied items unchanged; placement
+and paste modes resume when you close the editor.
+The event editor has a fixed, labeled Close button at the top and Cancel,
+Save event and (for an existing event) Delete event at the bottom. Scroll
+only the middle fields to reach additional options. Close and Cancel exit
+without saving unsaved edits, as does Esc on a keyboard.
+
+INDEPENDENT EVENT CONTROLS
+-------------------------
+- Select: every existing event has its own Select button. Tap/click it
+  to select or deselect the event, then use Copy / Paste or Ctrl+C / Ctrl+V.
+  Select items mode and Ctrl/Cmd-click still support multi-item selection.
+- + in a date header: adds a new event on that date, and never selects or
+  pastes an event. It leaves the copied clipboard and selection intact.
+- Red X on an event card: deletes that event after confirmation. It does not
+  select the event or start adding an event.
+- Red X in the event editor header: closes the editor without saving unsaved
+  changes; Cancel and Escape also close it. Save and Delete event remain.
+- Existing sticker dragging, resizing, rotation, copying, pasting, deleting,
+  date selection and device synchronization remain available.

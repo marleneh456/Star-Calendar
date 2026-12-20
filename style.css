@@ -182,3 +182,137 @@
 }
 @media print{.calendar-scrollbar{display:none!important}body.has-calendar-scrollbar{padding-bottom:0}}
 @media(forced-colors:active){#calendar-scroll-position{appearance:auto;-webkit-appearance:auto}}
+
+/* Calendar item selection and clipboard. Keep controls outside the scrolling grid. */
+.calendar-clipboard{display:grid;gap:8px;background:rgba(15,15,32,.94);border:1px solid #45435e;border-radius:10px;padding:10px 12px;margin-bottom:10px;color:#e5def9}
+.clipboard-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.clipboard-actions button{min-height:40px}
+.clipboard-actions button[aria-pressed=true],#paste-items[aria-pressed=true]{background:#c8b7ff;color:#231943;border-color:#c8b7ff}
+.clipboard-actions button:disabled{cursor:default}
+#clipboard-info{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.event.clipboard-selected{outline:3px solid #7852ce;outline-offset:-3px;box-shadow:inset 0 0 0 1px white}
+.sticker.clipboard-selected{outline:3px dashed #7852ce;outline-offset:-2px;box-shadow:inset 0 0 0 1px white;z-index:8}
+.day.clipboard-target{border-color:#7454cf;box-shadow:inset 0 0 0 2px #7454cf}
+.selecting-calendar-items .event{cursor:pointer;user-select:none}
+.selecting-calendar-items .sticker{cursor:grab;touch-action:none;user-select:none}
+.pasting-calendar-items .sticker,.placing-sticker .sticker{touch-action:pan-x pan-y}
+.pasting-calendar-items .sticker-remove,.pasting-calendar-items .sticker-resize,.pasting-calendar-items .sticker-rotate,.pasting-calendar-items .sticker-angle,.placing-sticker .sticker-remove,.placing-sticker .sticker-resize,.placing-sticker .sticker-rotate,.placing-sticker .sticker-angle{display:none!important}
+.pasting-calendar-items .event,.pasting-calendar-items .sticker,.pasting-calendar-items .day{cursor:copy}
+.pasting-calendar-items .day:hover{border-color:#7852ce;background:#eee4ff}
+@media(max-width:700px){.calendar-clipboard{padding:9px}.clipboard-actions button{flex:1 1 auto;min-height:44px;font-size:13px;padding:8px 10px}}
+@media print{.calendar-clipboard{display:none!important}.event.clipboard-selected,.sticker.clipboard-selected{outline:0;box-shadow:none}.day.clipboard-target:not(.today){border-color:transparent;box-shadow:none}}
+
+/* Active stickers stay editable during multi-selection. */
+.sticker.selected{z-index:10}
+.sticker-remove{z-index:8;background:#a02e56;color:#fff}
+.sticker-remove:hover{background:#862043}
+.sticker:focus-visible{outline:2px solid #7852ce;outline-offset:-2px}
+.dragging-calendar-sticker,.dragging-calendar-sticker *{cursor:grabbing!important}
+.dragging-calendar-sticker .day{transition:none}
+.dragging-calendar-sticker .sticker.dragging button,.dragging-calendar-sticker .sticker.dragging .sticker-angle{visibility:hidden}
+#delete-sticker:not(:disabled){background:#783047;border-color:#c07991;color:#fff}
+#delete-sticker:not(:disabled):hover{background:#94405b}
+@media(pointer:coarse){.sticker-remove,.sticker-resize,.sticker-rotate{width:34px;height:34px;line-height:32px}.sticker-angle{top:36px}}
+
+/* Event editor: fixed header and footer, with only the fields scrolling. */
+#event-dialog{
+ overflow:hidden;
+ max-height:calc(100vh - 16px);
+ max-height:calc(100dvh - 16px);
+}
+#event-form{
+ display:flex;flex-direction:column;gap:0;padding:0;min-height:0;
+ width:100%;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);
+ overflow:hidden;
+}
+#event-form .event-editor-header,#event-form .event-editor-footer{
+ flex:0 0 auto;min-width:0;background:#faf9ff;
+ padding:14px 18px;
+}
+#event-form .event-editor-header{
+ align-items:center;gap:12px;border-bottom:1px solid #ded9ed;
+}
+#event-form .event-editor-header>div{min-width:0;flex:1}
+#event-form .event-editor-header h2{font-size:22px;line-height:1.15}
+#event-form .event-editor-header p{overflow-wrap:anywhere}
+#event-form #close{
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+ min-height:44px;padding:8px 13px;background:#ece6f9;border:1px solid #b9a9db;
+ color:#3e2b68;border-radius:8px;font-size:15px;font-weight:750;line-height:1.2;
+}
+#event-form #close:hover{background:#ded3f2}
+#event-form .event-form-body{
+ flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;
+ overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);
+ align-content:start;gap:13px;padding:16px 18px;scroll-padding-block:12px;
+ -webkit-overflow-scrolling:touch;
+}
+#event-form .event-editor-footer{border-top:1px solid #ded9ed}
+#event-form .event-editor-footer #form-message:not(:empty){display:block;margin-bottom:8px}
+#event-form .dialog-actions button{min-height:44px}
+@media screen{
+ .date-top{position:relative;z-index:3;min-height:42px}
+ .day-add{
+  flex:0 0 30px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;
+  padding:0;border:1px solid #b4a5db;border-radius:7px;background:#eee8fa;
+  color:#523c87;font-size:23px;line-height:1;opacity:1;touch-action:manipulation;
+ }
+ .day-add:hover,.day-add:focus-visible{background:#dfd5f4;opacity:1}
+ .placing-sticker .day-add,.pasting-calendar-items .day-add{cursor:pointer!important}
+ .sticker-layer{top:42px}
+}
+@media(max-width:700px){
+ #event-form .event-editor-header,#event-form .event-editor-footer{padding:11px 12px}
+ #event-form .event-form-body{padding:13px 12px;gap:12px}
+ #event-form .event-editor-header h2{font-size:19px}
+ #event-form .event-editor-header p{font-size:12px}
+ #event-form .dialog-actions{gap:6px}
+ #event-form .dialog-actions button{padding:8px 10px;font-size:13px}
+}
+@media(max-height:460px){
+ #event-form .event-editor-header,#event-form .event-editor-footer{padding-block:7px}
+ #event-form .event-editor-header h2{font-size:17px}
+ #event-form .event-editor-header p{font-size:11px;margin-top:2px}
+}
+
+/* Event controls are distinct from the date + button and the event details. */
+.event-box{
+ min-width:0;background:var(--event-bg);border-left:3px solid var(--event-accent);border-radius:5px;
+ color:#242139;
+}
+.event-box .event{border-left:0;border-radius:0 0 5px 5px}
+.event-box .event.clipboard-selected{outline:none;box-shadow:none}
+.event-box.event-box-selected{outline:3px solid #7852ce;outline-offset:-3px;box-shadow:inset 0 0 0 1px white}
+.event-card-actions{
+ display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 5px 0;
+ position:relative;z-index:3;
+}
+.event-card-actions button{
+ display:inline-flex;align-items:center;justify-content:center;line-height:1;
+ min-height:28px;padding:4px 7px;font-size:11px;font-weight:650;border-radius:6px;touch-action:manipulation;
+}
+.event-select{background:#ffffffa8;border:1px solid #8e7cae;color:#43336a;gap:5px}
+.event-select:before{content:"";display:inline-block;width:12px;height:12px;border:1px solid currentColor;border-radius:3px;background:white}
+.event-select[aria-pressed=true]{background:#6a49b4;border-color:#6a49b4;color:white}
+.event-select[aria-pressed=true]:before{content:"✓";display:inline-flex;justify-content:center;align-items:center;color:#5a399d;background:white;font-size:11px;font-weight:900}
+.event-select:hover{background:#e6dcfa;color:#3f2c68}
+.event-select[aria-pressed=true]:hover{background:#5737a1;color:white}
+.event-card-actions .event-remove{
+ flex:0 0 28px;width:28px;height:28px;padding:0;background:#a02e56;border-color:#a02e56;color:white;
+ font-size:20px;font-weight:750;
+}
+.event-remove:hover{background:#7b2040}
+.placing-sticker .event-card-actions button,.pasting-calendar-items .event-card-actions button{cursor:pointer!important}
+#event-form #close{
+ width:46px;min-width:46px;min-height:46px;padding:0;font-size:30px;line-height:1;
+ background:#a02e56;color:white;border-color:#873049;border-radius:9px;
+}
+#event-form #close:hover{background:#832242}
+@media(pointer:coarse),(max-width:700px){
+ .event-card-actions button{min-height:40px;font-size:12px}
+ .event-card-actions .event-remove{width:40px;height:40px;flex-basis:40px;font-size:24px}
+}
+@media print{
+ .event-card-actions{display:none!important}
+ .event-box.event-box-selected{outline:none;box-shadow:none}
+}
