@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16182f"><title>Star Calendar</title><link rel="stylesheet" href="style.css?v=phone-fields-4"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16182f"><title>Star Calendar</title><link rel="stylesheet" href="style.css?v=all-day-5"></head>
 <body>
 <main class="app">
 <nav class="toolbar" aria-label="Calendar controls">
@@ -20,10 +20,14 @@
 <label>Event date<span class="native-picker-box"><input type="date" id="event-date" required></span></label>
 <label>Event type<select id="event-category"><option value="personal">Personal event / My own event</option><option value="schedule">Schedule</option><option value="birthday">Birthday</option><option value="appointment">Appointment</option><option value="meeting">Meeting</option><option value="task">Task / To-do</option><option value="other">Other event</option></select></label>
 <label>Title<input id="event-title" maxlength="150" placeholder="e.g. Study for CompTIA A+" ></label>
-<label>Start time (optional)<span class="native-picker-box"><input type="time" id="event-time"></span><span class="field-help">Leave blank for an all-day or date-only event.</span></label>
+<label class="all-day-toggle"><input type="checkbox" id="event-all-day"><span>All-day event</span></label>
+<label id="event-time-field">Start time (optional)<span class="native-picker-box"><input type="time" id="event-time"></span><span class="field-help">Leave blank for an all-day or date-only event.</span></label>
 <label>Event color<select id="event-color"><option value="violet">Lavender</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="amber">Gold</option><option value="gray">Gray</option></select></label>
 <div class="duration-field"><label>End time / duration (optional)<select id="event-duration"><option value="none">No end time — start only</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="custom">Custom duration (minutes)</option></select></label><label id="custom-duration-field" hidden>Duration in minutes<input type="number" id="custom-duration" min="1" max="10080" step="1" value="30"></label></div>
-<div class="reminder-field"><label>Remind me<select id="event-reminder"><option value="none">No reminder</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30" selected>30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option><option value="custom">Custom minutes before</option></select></label><label id="custom-reminder-field" hidden>Minutes before<input type="number" id="custom-reminder" min="0" max="10080" step="1" value="30"></label><span class="field-help" id="reminder-help">Choose a time to enable reminders.</span><div id="timing-preview" class="timing-preview" aria-live="polite" hidden></div></div>
+<div class="reminder-field"><div id="timed-reminder-fields"><label>Remind me<select id="event-reminder"><option value="none">No reminder</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30" selected>30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option><option value="custom">Custom minutes before</option></select></label><label id="custom-reminder-field" hidden>Minutes before<input type="number" id="custom-reminder" min="0" max="10080" step="1" value="30"></label><span class="field-help" id="reminder-help">Choose a time to enable reminders.</span></div>
+<div id="all-day-reminder-fields" hidden><label>All-day notification<select id="all-day-reminder-mode"><option value="none">No notification</option><option value="default">Use Google Calendar's all-day notifications</option><option value="custom">Choose notification day and time</option><option value="google">Keep notification set in Google Calendar</option></select></label>
+<div id="all-day-custom-fields" hidden><label>Notification day<select id="all-day-notice-days"><option value="0">Day of the event</option><option value="1">The day before</option><option value="2">2 days before</option><option value="7">1 week before</option></select></label><label>Notification time<span class="native-picker-box"><input id="all-day-notice-time" type="time" value="09:00"></span></label></div>
+<p class="field-help" id="all-day-reminder-help"></p><button id="all-day-google-open" type="button" hidden>Open Google Calendar notification settings</button></div><div id="timing-preview" class="timing-preview" aria-live="polite" hidden></div></div>
 <label>Event notes<textarea id="event-notes" rows="3" maxlength="3000" placeholder="Write anything you want to remember…"></textarea></label>
 <div class="photo-label"><strong>Images</strong><span>Choose photos to display directly on the calendar.</span></div>
 <div id="image-previews" class="image-previews"></div>
@@ -49,9 +53,9 @@
 </div></dialog>
 <input type="file" id="sticker-file" accept="image/*" multiple hidden>
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
-<script src="script.js?v=event-types-3" defer></script>
-<script src="reminders.js?v=event-types-3" defer></script>
-<script src="windows-sync.js" defer></script>
+<script src="script.js?v=all-day-5" defer></script>
+<script src="reminders.js?v=all-day-5" defer></script>
+<script src="windows-sync.js?v=all-day-5" defer></script>
 <script src="google-config.js" defer></script>
-<script src="google-sync.js?v=event-types-3" defer></script>
+<script src="google-sync.js?v=all-day-5" defer></script>
 </body></html>

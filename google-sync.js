@@ -88,7 +88,7 @@ async function ensureGoogleCalendar(){
  return googleCalendar;
 }
 const syncableLocal=e=>e.type!=='sticker'&&!e.googleConflict&&!!(e.title||e.notes);
-function localFingerprint(e){return JSON.stringify([e.date,e.time||'',e.title||'',e.notes||'',e.color||'violet',Number.isInteger(e.reminderMinutes)?e.reminderMinutes:null,eDuration(e),eventCategory(e)]);}
+function localFingerprint(e){return JSON.stringify([e.date,e.time||'',e.title||'',e.notes||'',e.color||'violet',Number.isInteger(e.reminderMinutes)?e.reminderMinutes:null,eDuration(e),eventCategory(e),allDayReminder(e)]);}
 function previousGoogleFingerprint(e){
  // Older versions stored six or seven fields, with no category.
  // Normalize to the default personal category without treating an upgrade
@@ -98,6 +98,7 @@ function previousGoogleFingerprint(e){
   if(Array.isArray(base)){
    if(base.length===6)base.push(base[1]?(Number.isFinite(e.googleDuration)&&e.googleDuration>0?Math.round(e.googleDuration):60):null);
    if(base.length===7)base.push('personal');
+   if(base.length===8)base.push(null);
    return JSON.stringify(base);
   }
  }catch{}
@@ -109,20 +110,49 @@ async function stableGoogleId(localId){
  return 'star'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
 function nextDate(date,days=1){const d=parseDate(date);d.setDate(d.getDate()+days);return key(d);}
+function allDayGoogleOffset(r){
+ if(r?.mode!=='custom')return null;
+ const [h,m]=r.time.split(':').map(Number);return r.days*1440-h*60-m;
+}
+function googleAllDayReminder(g,p){
+ if(!g.start?.date)return null;
+ if(g.reminders?.useDefault===true)return {mode:'default'};
+ let saved=null;
+ try{saved=JSON.parse(p.starAllDayReminder||'null');if(!validAllDayReminder(saved))saved=null;}catch{}
+ const overrides=g.reminders?.overrides||[];
+ if(overrides.length===1&&overrides[0].method==='popup'&&Number.isInteger(overrides[0].minutes)){
+  const n=overrides[0].minutes,days=Math.ceil(n/1440),clock=days*1440-n;
+  if(n>=-1439&&[0,1,2,7].includes(days)&&clock>=0&&clock<1440)return {mode:'custom',days,time:pad(Math.floor(clock/60))+':'+pad(clock%60)};
+  return {mode:'google'};
+ }
+ if(overrides.length)return {mode:'google'};
+ if(saved?.mode==='custom'&&allDayGoogleOffset(saved)<0)return saved;
+ if(saved?.mode==='google'||saved?.mode==='default'&&!g.reminders)return saved;
+ if(!g.reminders)return {mode:'google'};
+ return null;
+}
+function googleReminderPayload(e){
+ if(e.time)return {useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]};
+ const r=allDayReminder(e),offset=allDayGoogleOffset(r);
+ if(r?.mode==='default')return {useDefault:true};
+ // Google's public API accepts nonnegative offsets only. Never silently
+ // clamp a same-day clock time to midnight.
+ return {useDefault:false,overrides:offset!==null&&offset>=0?[{method:'popup',minutes:offset}]:[]};
+}
 function localToGoogle(e){
  const allDay=!e.time;const start=allDay?{date:e.date}:{dateTime:new Date(eventStart(e)).toISOString()};
  const chosenDuration=eDuration(e);
  const duration=chosenDuration??0;
  const end=allDay?{date:nextDate(e.date)}:{dateTime:new Date(eventStart(e)+duration*60000).toISOString()};
- return {summary:e.title||'Calendar event',description:e.notes||'',start,end,reminders:{useDefault:false,overrides:Number.isInteger(e.reminderMinutes)?[{method:'popup',minutes:e.reminderMinutes}]:[]},
-  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0',starNoEndVersion:'2',starCategory:eventCategory(e)}}};
+ return {summary:e.title||'Calendar event',description:e.notes||'',start,end,reminders:googleReminderPayload(e),
+  extendedProperties:{private:{starId:e.id,starColor:e.color||'violet',starBlankTitle:e.title?'0':'1',starNoEnd:!allDay&&chosenDuration===null?'1':'0',starNoEndVersion:'2',starCategory:eventCategory(e),starAllDayReminder:JSON.stringify(allDayReminder(e))}}};
 }
 // Prefer a true unspecified end. Some Google API implementations reject the
 // flag or equal timestamps. Keep any compatibility end in the same minute
 // if possible, and only use the older one-minute slot as a last resort.
 async function writeStartOnly(path,method,body,etag){
  const t=new Date(body.start.dateTime).getTime();
- const endFor=ms=>({dateTime:new Date(t+ms).toISOString()});
+ const endFor=ms=>({...body.end,dateTime:new Date(t+ms).toISOString()});
  const variants=[
   {...body,end:endFor(0),endTimeUnspecified:true},
   {...body,end:endFor(1000),endTimeUnspecified:true},
@@ -137,6 +167,18 @@ async function writeStartOnly(path,method,body,etag){
 async function writeGoogleEvent(cal,e,remote=null,id=null){
  const body=localToGoogle(e);
  if(id)body.id=id;
+ // Preserve manually configured Google notifications on ordinary all-day
+ // edits, including values not exposed by Google's public API.
+ if(remote?.start?.date&&!e.time){
+  const before=googleAllDayReminder(remote,remote.extendedProperties?.private||{});
+  if(allDayReminder(e)?.mode==='google'||JSON.stringify(before)===JSON.stringify(allDayReminder(e)))delete body.reminders;
+ }
+ if(remote?.start?.dateTime&&body.start.date){
+  body.start={...body.start,dateTime:null,timeZone:null};
+  body.end={...body.end,dateTime:null,timeZone:null};
+ }else if(remote?.start?.date&&body.start.dateTime){
+  body.start={...body.start,date:null};body.end={...body.end,date:null};
+ }
  const path=googlePath(cal,remote?.id||'');
  const method=remote?'PATCH':'POST';
  if(e.time&&eDuration(e)===null)return writeStartOnly(path,method,body,remote?.etag);
@@ -177,7 +219,7 @@ function googleToLocal(g,cal,existing){
  const actualDuration=dt?Math.max(1,Math.round(elapsed/60000)):null;
  const durationMinutes=dt&&(g.endTimeUnspecified===true||(p.starNoEnd==='1'&&elapsed>=0&&elapsed<=60000))?null:actualDuration;
  const e={...existing,id:existing?.id||p.starId||'google-'+g.id,date:day,time,title:p.starBlankTitle==='1'&&g.summary==='Calendar event'?'':g.summary||'',notes:g.description||'',images:existing?.images||[],color:Object.hasOwn(palette,p.starColor)?p.starColor:(existing?.color||'violet'),
-  category:eventCategory({category:p.starCategory}),reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
+  category:eventCategory({category:p.starCategory}),allDayReminder:googleAllDayReminder(g,p),reminderMinutes:time&&reminder?reminder.minutes:null,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',durationMinutes,googleDuration:actualDuration,googleConflict:false};
  e.googleBase=localFingerprint(e);return e;
 }
 function linkGoogle(e,g,cal){return {...e,googleCalendarId:cal.id,googleEventId:g.id,googleEtag:g.etag||'',googleBase:localFingerprint(e),durationMinutes:eDuration(e),googleDuration:eDuration(e),googleConflict:false};}
@@ -282,7 +324,7 @@ async function syncGoogleCalendar(manual=false){
    }catch(err){if(err.code===412){conflicts++;continue;}if(err.code===400){trackRejected(errors,cal,e,err);continue;}throw err;}
   }
   events=await readAll();render();checkReminders();if(typeof queueWindowsSync==='function')queueWindowsSync();
-  gStatus((errors.length?'Partial sync at ':'Synced at ')+new Date().toLocaleTimeString()+'. '+uploaded+' sent, '+downloaded+' received.'+(errors.length?' '+errors.length+' event(s) not synced; local data retained. '+errors.slice(0,3).join(' | '):'')+(conflicts?' '+conflicts+' conflict(s); Google version retained and conflicting edits saved as local copies when applicable.':'')+(skipped?' '+skipped+' unsupported or other-account event(s) skipped.':'')+(compatibility?' Google required a one-minute compatibility slot for '+compatibility+' start-only event(s). Reminders remain correct.':''));
+  gStatus((errors.length?'Partial sync at ':'Synced at ')+new Date().toLocaleTimeString()+'. '+uploaded+' sent, '+downloaded+' received.'+(errors.length?' '+errors.length+' event(s) not synced; local data retained. '+errors.slice(0,3).join(' | '):'')+(conflicts?' '+conflicts+' conflict(s); Google version retained and conflicting edits saved as local copies when applicable.':'')+(skipped?' '+skipped+' unsupported or other-account event(s) skipped.':'')+(compatibility?' Google required a one-minute compatibility slot for '+compatibility+' start-only event(s). Reminders remain correct.':'')+(events.some(e=>e.googleCalendarId===cal.id&&allDayGoogleOffset(allDayReminder(e))<0)?' Same-day custom all-day reminders: confirm/set the notification in Google Calendar.':''));
  }catch(err){gStatus(err.message||'Google sync failed. Local events are retained.');try{events=await readAll();render();}catch{}}
  finally{googleSyncBusy=false;gButtons();if(googleQueued){googleQueued=false;queueGoogleSync();}}
 }

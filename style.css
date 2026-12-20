@@ -134,3 +134,9 @@
   #event-form input:not([type="file"]):not([type="date"]):not([type="time"]),
   #event-form select{height:44px;box-sizing:border-box}
 }
+
+#event-form .all-day-toggle{display:flex;align-items:center;gap:10px;padding:10px 0}
+#event-form .all-day-toggle input[type=checkbox]{width:19px;height:19px;min-width:19px;margin:0;accent-color:#7053b8}
+#timed-reminder-fields,#all-day-reminder-fields,#all-day-custom-fields{display:grid;gap:9px;min-width:0}
+#all-day-reminder-help{margin:0;line-height:1.4}
+#all-day-google-open{white-space:normal;font-size:12px;text-align:center}

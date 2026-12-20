@@ -11,27 +11,56 @@ let audioContext=null, testAlert=false;
 let renderedReminderSignature='';
 const activeReminders=new Map();
 
+function validAllDayReminder(r){return r==null||r&&((r.mode==='default'||r.mode==='google')||(r.mode==='custom'&&[0,1,2,7].includes(r.days)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time||'')));}
+function allDayReminder(e){return !e?.time&&validAllDayReminder(e?.allDayReminder)?e?.allDayReminder||null:null;}
+function formAllDay(){return $('event-all-day').checked||!$('event-time').value;}
+function readAllDayField(){
+ if(!formAllDay())return null;
+ const mode=$('all-day-reminder-mode').value;
+ if(mode==='none')return null;
+ if(mode==='default'||mode==='google')return {mode};
+ const r={mode:'custom',days:Number($('all-day-notice-days').value),time:$('all-day-notice-time').value};
+ return validAllDayReminder(r)?r:false;
+}
+function allDayDue(e){
+ const r=allDayReminder(e);if(r?.mode!=='custom')return NaN;
+ const date=parseDate(e.date);date.setDate(date.getDate()-r.days);
+ const [h,m]=r.time.split(':').map(Number);date.setHours(h,m,0,0);return date.getTime();
+}
 function populateReminderFields(event){
  const val=event?(Number.isInteger(event.reminderMinutes)?String(event.reminderMinutes):'none'):'30';
  $('event-reminder').value=reminderPresets.includes(val)?val:'custom';
- if(!reminderPresets.includes(val))$('custom-reminder').value=val;
- else $('custom-reminder').value='30';
- populateDuration(eDuration(event));
- refreshReminderFields();
+ $('custom-reminder').value=reminderPresets.includes(val)?'30':val;
+ $('event-all-day').checked=!!event&&!event.time;
+ const all=allDayReminder(event);
+ $('all-day-reminder-mode').value=all?.mode||'none';
+ $('all-day-notice-days').value=String(all?.days??0);
+ $('all-day-notice-time').value=all?.time||'09:00';
+ populateDuration(eDuration(event));refreshReminderFields();
 }
 function refreshReminderFields(){
- const timed=!!$('event-time').value;
- const custom=$('event-reminder').value==='custom';
+ const timed=!formAllDay(),custom=$('event-reminder').value==='custom';
+ $('event-time-field').hidden=$('event-all-day').checked;
+ $('event-time').disabled=$('event-all-day').checked;
+ $('timed-reminder-fields').hidden=!timed;
+ $('all-day-reminder-fields').hidden=timed;
  $('event-reminder').disabled=!timed;
  $('custom-reminder-field').hidden=!custom||!timed;
  $('custom-reminder').disabled=!custom||!timed;
  $('custom-reminder').required=custom&&timed;
- $('reminder-help').textContent=timed?'Enter the actual event start above. The reminder is calculated separately.':'Choose an event start time to enable reminders.';
+ $('reminder-help').textContent='Enter the actual event start above. The reminder is calculated separately.';
+ const mode=$('all-day-reminder-mode').value,customAll=!timed&&mode==='custom';
+ $('all-day-custom-fields').hidden=!customAll;
+ $('all-day-notice-time').disabled=!customAll;$('all-day-notice-time').required=customAll;
+ const sameDay=customAll&&$('all-day-notice-days').value==='0'&&$('all-day-notice-time').value!=='00:00';
+ $('all-day-reminder-help').textContent=mode==='default'?'Set the default all-day notification time in Google Calendar for the Star Calendar (not My calendar). Google handles the phone alert.':mode==='google'?'The notification is managed in Google Calendar and will not be overwritten by ordinary event edits.':sameDay?'Star Calendar and Windows can use this exact time. For a phone notification, set this time in Google Calendar after syncing; its public API cannot reliably set same-day afternoon/morning notifications.':customAll?'This notification is synced to Google and used for local and Windows reminders.':'';
+ $('all-day-google-open').hidden=!(mode==='default'||mode==='google'||sameDay)||timed;
  refreshDurationFields();refreshTimingPreview();
 }
-$('event-time').addEventListener('input',refreshReminderFields);
-$('event-time').addEventListener('change',refreshReminderFields);
-$('event-reminder').addEventListener('change',refreshReminderFields);
+for(const id of ['event-time','event-all-day','event-reminder','all-day-reminder-mode','all-day-notice-days','all-day-notice-time']){
+ $(id).addEventListener('input',refreshReminderFields);$(id).addEventListener('change',refreshReminderFields);
+}
+$('all-day-google-open').onclick=()=>window.open('https://calendar.google.com/calendar/','_blank','noopener,noreferrer');
 $('custom-reminder').addEventListener('input',refreshTimingPreview);
 $('event-date').addEventListener('input',refreshTimingPreview);
 $('event-date').addEventListener('change',refreshTimingPreview);
@@ -48,7 +77,7 @@ function populateDuration(minutes){
  $('custom-duration').value=durationPresets.includes(val)?'30':val;
 }
 function refreshDurationFields(){
- const timed=!!$('event-time').value,custom=$('event-duration').value==='custom';
+ const timed=!formAllDay(),custom=$('event-duration').value==='custom';
  $('event-duration').closest('.duration-field').hidden=!timed;
  $('event-duration').disabled=!timed;
  $('custom-duration-field').hidden=!timed||!custom;
@@ -56,7 +85,7 @@ function refreshDurationFields(){
  $('custom-duration').required=timed&&custom;
 }
 function readDurationField(){
- if(!$('event-time').value||$('event-duration').value==='none')return null;
+ if(formAllDay()||$('event-duration').value==='none')return null;
  const raw=$('event-duration').value==='custom'?$('custom-duration').value:$('event-duration').value,n=Number(raw);
  return raw.trim()!==''&&Number.isInteger(n)&&n>=1&&n<=10080?n:false;
 }
@@ -67,7 +96,7 @@ function displayTiming(date,ms){
 function refreshTimingPreview(){
  const preview=$('timing-preview'),date=$('event-date').value,time=$('event-time').value;
  if(!date){preview.hidden=true;return;}
- if(!time){preview.hidden=false;preview.replaceChildren(element('div','','All day · no start or end time'),element('div','timing-notice','Notification: off (set a start time to enable)'));return;}
+ if(formAllDay()){const r=readAllDayField(),due=allDayDue({date,time:'',allDayReminder:r});preview.hidden=false;preview.replaceChildren(element('div','','All day · no start or end time'),element('div','timing-notice',r===false?'Choose a valid notification time':r?.mode==='default'?'Notification: Google Calendar default':r?.mode==='google'?'Notification: managed in Google Calendar':Number.isFinite(due)?'Notification: '+displayTiming(date,due):'Notification: off'));return;}
  const start=eventStart({date,time});
  if(!Number.isFinite(start)){preview.hidden=true;return;}
  const duration=readDurationField(),notice=readReminderField();
@@ -79,7 +108,7 @@ function refreshTimingPreview(){
 $('event-duration').addEventListener('change',()=>{refreshDurationFields();refreshTimingPreview();});
 $('custom-duration').addEventListener('input',refreshTimingPreview);
 function readReminderField(){
- if(!$('event-time').value||$('event-reminder').value==='none')return null;
+ if(formAllDay()||$('event-reminder').value==='none')return null;
  const raw=$('event-reminder').value==='custom'?$('custom-reminder').value:$('event-reminder').value;
  const n=Number(raw);
  return raw.trim()!==''&&Number.isInteger(n)&&n>=0&&n<=10080?n:false;
@@ -88,10 +117,12 @@ function readReminderField(){
 // Separate reminder history prevents repeat notifications on reload.
 // A change to date, time, or notice period creates a fresh schedule.
 function eventStart(e){const t=String(e.time||'');return new Date(e.date+'T'+(/^\d{2}:\d{2}$/.test(t)?t+':00':t)).getTime();}
-function reminderKey(e){return JSON.stringify([e.id,e.date,e.time,e.reminderMinutes]);}
-function reminderEligible(e){return e.type!=='sticker'&&Number.isInteger(e.reminderMinutes)&&e.reminderMinutes>=0&&e.reminderMinutes<=10080&&!!e.time&&Number.isFinite(eventStart(e));}
+function reminderKey(e){return e.time?JSON.stringify([e.id,e.date,e.time,e.reminderMinutes]):JSON.stringify([e.id,e.date,'allDay',allDayReminder(e)]);}
+function reminderDue(e){return e.time?eventStart(e)-e.reminderMinutes*60000:allDayDue(e);}
+function reminderDeadline(e){return e.time?eventStart(e):allDayDue(e);}
+function reminderEligible(e){return e.type!=='sticker'&&(e.time?Number.isInteger(e.reminderMinutes)&&e.reminderMinutes>=0&&e.reminderMinutes<=10080&&Number.isFinite(eventStart(e)):Number.isFinite(allDayDue(e)));}
 function reminderTransition(e,record,now){
- const start=eventStart(e),due=start-e.reminderMinutes*60000;
+ const start=reminderDeadline(e),due=reminderDue(e);
  if(record?.state==='dismissed')return 'none';
  if(record?.state==='snoozed')return now>=record.until?'fire':'none';
  if(record?.state==='active')return 'show';
@@ -100,6 +131,7 @@ function reminderTransition(e,record,now){
  return 'none';
 }
 function reminderMessage(e,now=Date.now()){
+ if(!e.time)return 'All-day event · '+dateText(e.date);
  const diff=eventStart(e)-now;
  const time=new Date(eventStart(e)).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const min=Math.ceil(diff/60000);

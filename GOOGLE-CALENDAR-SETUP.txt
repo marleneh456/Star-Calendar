@@ -171,3 +171,9 @@ with Star Calendar metadata, not native Google Tasks or native birthday
 entries. Google may not display the category label. Birthdays are one-time
 entries unless you create another date; leave the start time blank for an
 all-day birthday. Add a start time if a notification is wanted.
+
+ALL-DAY NOTIFICATIONS
+See ALL-DAY-NOTIFICATIONS.txt for setting Google Calendar's all-day default
+notifications and custom day/time options. The public API supports
+nonnegative offsets (before midnight); configure a custom same-day clock
+time in Google Calendar itself after syncing. Existing OAuth setup applies.

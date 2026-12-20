@@ -6,8 +6,8 @@ const windowsFilename='Star-Calendar-Windows-Reminders.json';
 const windowsDesktopKey='star-calendar-windows-desktop';
 function makeWindowsSchedule(list=events){
  const items=list.filter(reminderEligible).map(e=>{
-  const startMs=eventStart(e),dueMs=startMs-e.reminderMinutes*60000;
-  return {id:reminderKey(e),title:(e.title||'Calendar event').slice(0,150),startMs,dueMs};
+  const startMs=reminderDeadline(e),dueMs=reminderDue(e);
+  return {id:reminderKey(e),title:(e.title||'Calendar event').slice(0,150),startMs,dueMs,allDay:!e.time};
  });
  return {format:'star-calendar-windows-reminders',version:1,generatedAt:new Date().toISOString(),events:items};
 }

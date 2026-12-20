@@ -99,3 +99,8 @@ time. Star Calendar shows a single time unless you choose a duration.
 Google controls how its own app formats timed events. A date-only event
 will have no clock time in either calendar. Update the website on both
 devices before editing categories.
+
+ALL-DAY EVENTS
+Use the All-day event checkbox and the All-day notification controls.
+See ALL-DAY-NOTIFICATIONS.txt for the Google default, custom timing,
+and manual same-day phone reminder options. No extra API/server needed.

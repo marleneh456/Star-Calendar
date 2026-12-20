@@ -1,0 +1,53 @@
+ALL-DAY EVENTS AND NOTIFICATIONS
+================================
+No new API, client ID, server, or payment is required.
+
+1. In Star Calendar, Add event (or edit an existing event).
+2. Turn on All-day event. The start and end time fields disappear.
+3. Enter a title, date, event type and color as usual.
+4. Under All-day notification, choose:
+   - No notification
+   - Use Google Calendar's all-day notifications
+   - Choose notification day and time (event day, previous day, two days
+     before, or a week before)
+   - Keep notification set in Google Calendar
+5. Save, connect Google sync if necessary, and click Sync now.
+
+RECOMMENDED FOR SAME-DAY PHONE NOTIFICATIONS
+Open Google Calendar on your iPhone, Menu > Settings > Star Calendar
+(not My calendar). Under All-day event notifications, set your preferred
+default (e.g. day of event at 5:30 PM) if that option is available. Back
+in Star Calendar, choose Use Google Calendar's all-day notifications.
+Google receives an all-day event and follows your configured defaults.
+The default applies to all events on that calendar using defaults.
+Test a real sample before relying on it.
+
+CUSTOM TIME PER EVENT
+For custom notifications before the start of the all-day event (midnight),
+e.g. previous day at 5 PM, the website sends the supported offset to Google.
+For a custom clock time later on the event day, e.g. 5:30 PM, the public
+Google Calendar API cannot reliably set the negative minutes offset.
+The website WILL NOT send a false midnight reminder. Instead, after sync,
+open that event in Google Calendar, Edit > Notifications > Custom > day
+of event at the desired time > Save. Your screenshot confirms this native
+Google Calendar feature is available. Ordinary edits from Star Calendar
+preserve the manual setting where possible. If changing the chosen
+notification day/time, verify it again in Google Calendar. If Google does
+not expose the manual reminder to its API, Star Calendar cannot confirm
+the exact phone time, so verify on your phone.
+
+Custom day/time reminders also work in Star Calendar while open and with
+the included Windows companion while it is running. Replace/restart your
+Windows companion if you want its updated all-day wording. The Google
+default and Google-managed options are handled by Google only; their exact
+clock times may not be available to Star Calendar.
+
+Timed events are unchanged. Leaving the start time blank is still treated
+as all-day. The new checkbox makes that explicit. All-day events have no
+clock time/end time displayed. This release supports single-day events,
+not recurring or multi-day events. Update both devices to this same version.
+
+Google API documentation:
+https://developers.google.com/workspace/calendar/api/v3/reference/events/update
+Google Calendar notification documentation:
+https://support.google.com/calendar/answer/37242

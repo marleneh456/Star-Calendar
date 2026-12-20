@@ -79,7 +79,7 @@ function Get-ValidatedSchedule($payload) {
         $title = $e.title.Replace([char]0,[char]32).Trim()
         if ($title.Length -gt 150) { $title = $title.Substring(0,150) }
         if (-not $title) { $title = 'Calendar event' }
-        $out.Add([pscustomobject]@{ id=$e.id; title=$title; startMs=[long]$start; dueMs=[long]$due })
+        $out.Add([pscustomobject]@{ id=$e.id; title=$title; startMs=[long]$start; dueMs=[long]$due; allDay=($e.allDay -eq $true) })
         $seen[$e.id] = $true
     }
     return $out.ToArray()
@@ -136,7 +136,8 @@ function Check-Reminders {
     $e = $due[0]
     $minutes = [math]::Ceiling(($e.startMs - $now) / 60000)
     $time = [DateTimeOffset]::FromUnixTimeMilliseconds($e.startMs).LocalDateTime.ToString('t')
-    if ($minutes -gt 1) { $message = "Starts in $minutes minutes ($time)." }
+    if ($e.allDay) { $message = "All-day event reminder ($time)." }
+    elseif ($minutes -gt 1) { $message = "Starts in $minutes minutes ($time)." }
     elseif ($minutes -eq 1) { $message = "Starts in less than a minute ($time)." }
     elseif ($now - $e.startMs -lt 60000) { $message = "Starts now ($time)." }
     else { $message = "Started at $time." }
