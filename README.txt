@@ -75,7 +75,7 @@ GOOGLE CALENDAR SYNC
 See GOOGLE-CALENDAR-SETUP.txt for the one-time Google Cloud OAuth setup.
 Use the same deployed HTTPS site, OAuth web client ID and Google account
 on laptop and phone. Text events and reminders sync to a dedicated Google
-calendar. Images and stickers stay local. Google handles phone reminders
+calendar. Images and stickers are shared only through Device Sync, not Google. Google handles phone reminders
 after sync, even when the Star Calendar site is closed. Access must be
 reauthorized when the short-lived browser token expires. The Windows
 companion and offline local calendar remain included.
@@ -111,3 +111,10 @@ events. Your selected time stays saved after Google sync. Set the matching
 phone notification in the Google event editor after saving and syncing.
 Use calendar-wide Google default only if all inheriting events should
 follow the same calendar-wide rule. See ALL-DAY-NOTIFICATIONS.txt.
+
+DEVICE SYNCHRONIZATION AND STORAGE MANAGER
+Use DEVICE-SYNC-SETUP.txt for private GitHub repository and token setup.
+Full calendar data, including photos and stickers, is now transferable to
+the same website on laptop and phone using Device Sync. This is separate
+from Google Calendar sync and the Windows reminder companion. Back up
+both devices before any explicit replacement. No token is included.

@@ -144,3 +144,14 @@
 #all-day-phone-fields{display:grid;min-width:0;gap:8px}
 #all-day-event-open{white-space:normal;font-size:12px}
 #all-day-sync-detail{margin:0;line-height:1.4}
+
+/* Device sync and storage manager */
+#ds-dialog,#sm-dialog{width:min(530px,calc(100% - 24px))}
+.ds-grid,.storage-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ds-grid button{width:100%;white-space:normal;min-height:42px}
+#ds-dialog input:not([type=checkbox]){box-sizing:border-box;min-width:0;width:100%;max-width:100%;font-size:16px}
+#ds-account,#ds-status,#ds-last{overflow-wrap:anywhere}
+#ds-progress{width:100%;accent-color:#785cbd}
+.storage-stats>div{background:#f1edfb;border-radius:9px;padding:12px;display:grid;gap:6px}
+.storage-stats span{font-size:12px;color:#625b79}.storage-stats strong{font-size:18px;color:#35245a}
+@media(max-width:420px){#ds-dialog .settings-content,#sm-dialog .settings-content{padding:15px}.ds-grid button{padding:9px 6px;font-size:13px}}

@@ -260,7 +260,7 @@ async function preserveConflict(e,remote,cal){
  const copy=conflictCopy(e);await write(store=>{store.put(copy);if(remote&&remoteSupported(remote))store.put(googleToLocal(remote,cal,e));else store.delete(e.id);});
 }
 async function syncGoogleCalendar(manual=false){
- if(!ready||googleSyncBusy||$('event-dialog').open){if(manual)gStatus('Calendar is busy. Close the event editor and try again.');return;}
+ if(!ready||googleSyncBusy||window.calendarDeviceBusy?.()||$('event-dialog').open){if(manual)gStatus('Calendar is busy. Close the event editor and try again.');return;}
  if(!gConnected()){gButtons();if(manual)gStatus('Connect your Google account first.');return;}
  googleSyncBusy=true;gButtons();gStatus('Syncing with Google Calendar…');let conflicts=0,skipped=0,uploaded=0,downloaded=0,compatibility=0;const errors=[];if(manual)rejectedEvents.clear();
  try{
