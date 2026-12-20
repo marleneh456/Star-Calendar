@@ -177,3 +177,8 @@ See ALL-DAY-NOTIFICATIONS.txt for setting Google Calendar's all-day default
 notifications and custom day/time options. The public API supports
 nonnegative offsets (before midnight); configure a custom same-day clock
 time in Google Calendar itself after syncing. Existing OAuth setup applies.
+
+SAME-DAY ALL-DAY PHONE ALERTS
+For a same-day clock time, select Use matching Google all-day default
+after configuring that exact default on Star Calendar in Google. See
+ALL-DAY-NOTIFICATIONS.txt. The personal My calendar default is separate.

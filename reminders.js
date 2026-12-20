@@ -11,7 +11,7 @@ let audioContext=null, testAlert=false;
 let renderedReminderSignature='';
 const activeReminders=new Map();
 
-function validAllDayReminder(r){return r==null||r&&((r.mode==='default'||r.mode==='google')||(r.mode==='custom'&&[0,1,2,7].includes(r.days)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time||'')));}
+function validAllDayReminder(r){return r==null||r&&((r.mode==='default'||r.mode==='google')||(r.mode==='custom'&&[0,1,2,7].includes(r.days)&&(r.phone==null||r.phone==='default')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time||'')));}
 function allDayReminder(e){return !e?.time&&validAllDayReminder(e?.allDayReminder)?e?.allDayReminder||null:null;}
 function formAllDay(){return $('event-all-day').checked||!$('event-time').value;}
 function readAllDayField(){
@@ -20,6 +20,7 @@ function readAllDayField(){
  if(mode==='none')return null;
  if(mode==='default'||mode==='google')return {mode};
  const r={mode:'custom',days:Number($('all-day-notice-days').value),time:$('all-day-notice-time').value};
+ if(r.days===0&&r.time!=='00:00'&&$('all-day-phone-mode').value==='default')r.phone='default';
  return validAllDayReminder(r)?r:false;
 }
 function allDayDue(e){
@@ -36,6 +37,7 @@ function populateReminderFields(event){
  $('all-day-reminder-mode').value=all?.mode||'none';
  $('all-day-notice-days').value=String(all?.days??0);
  $('all-day-notice-time').value=all?.time||'09:00';
+ $('all-day-phone-mode').value=all?.phone==='default'||!event?'default':'manual';
  populateDuration(eDuration(event));refreshReminderFields();
 }
 function refreshReminderFields(){
@@ -53,14 +55,26 @@ function refreshReminderFields(){
  $('all-day-custom-fields').hidden=!customAll;
  $('all-day-notice-time').disabled=!customAll;$('all-day-notice-time').required=customAll;
  const sameDay=customAll&&$('all-day-notice-days').value==='0'&&$('all-day-notice-time').value!=='00:00';
- $('all-day-reminder-help').textContent=mode==='default'?'Set the default all-day notification time in Google Calendar for the Star Calendar (not My calendar). Google handles the phone alert.':mode==='google'?'The notification is managed in Google Calendar and will not be overwritten by ordinary event edits.':sameDay?'Star Calendar and Windows can use this exact time. For a phone notification, set this time in Google Calendar after syncing; its public API cannot reliably set same-day afternoon/morning notifications.':customAll?'This notification is synced to Google and used for local and Windows reminders.':'';
+ $('all-day-phone-fields').hidden=!sameDay;
+ const usingDefault=sameDay&&$('all-day-phone-mode').value==='default';
+ const chosenTime=$('all-day-notice-time').value;
+ const formatted=chosenTime?new Date('2000-01-01T'+chosenTime).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'the chosen time';
+ $('all-day-reminder-help').textContent=mode==='default'?'Google follows the all-day notification defaults of Star Calendar, not My calendar. Configure them once in Google Calendar.':mode==='google'?'The notification is managed in Google Calendar and will not be overwritten by ordinary event edits.':usingDefault?'Set the Star Calendar all-day default in Google Calendar to Day of the event at '+formatted+'. Star Calendar asks Google to use that default for this event. If the default differs, the phone notification will differ too.':sameDay?'Local and Windows reminders use '+formatted+'. After syncing, open this event in Google Calendar, choose Edit → Notifications → Custom, and set Day of the event at '+formatted+'. The public API cannot reliably set this clock time itself.':customAll?'This notification is synced to Google and used for local and Windows reminders.':'';
  $('all-day-google-open').hidden=!(mode==='default'||mode==='google'||sameDay)||timed;
+ $('all-day-event-open').hidden=timed||!editing?.googleEventId;
+ const detail=$('all-day-sync-detail');
+ detail.hidden=timed||!editing?.googleEventId||(!sameDay&&mode!=='default'&&mode!=='google');
+ detail.textContent=editing?.googleReminderState==='default'?'Last synced: Google reports that calendar defaults are enabled. Verify the time in Google Calendar.':editing?.googleReminderState==='override'?'Last synced: Google returned a notification override. Open the event to check the exact time.':'Last synced: Google did not report a usable notification time. Open the event to verify or set it.';
  refreshDurationFields();refreshTimingPreview();
 }
-for(const id of ['event-time','event-all-day','event-reminder','all-day-reminder-mode','all-day-notice-days','all-day-notice-time']){
+for(const id of ['event-time','event-all-day','event-reminder','all-day-reminder-mode','all-day-notice-days','all-day-notice-time','all-day-phone-mode']){
  $(id).addEventListener('input',refreshReminderFields);$(id).addEventListener('change',refreshReminderFields);
 }
 $('all-day-google-open').onclick=()=>window.open('https://calendar.google.com/calendar/','_blank','noopener,noreferrer');
+$('all-day-event-open').onclick=()=>{
+ const url=googleEventURL(editing?.googleEventUrl);
+ window.open(url||'https://calendar.google.com/calendar/','_blank','noopener,noreferrer');
+};
 $('custom-reminder').addEventListener('input',refreshTimingPreview);
 $('event-date').addEventListener('input',refreshTimingPreview);
 $('event-date').addEventListener('change',refreshTimingPreview);
@@ -96,7 +110,7 @@ function displayTiming(date,ms){
 function refreshTimingPreview(){
  const preview=$('timing-preview'),date=$('event-date').value,time=$('event-time').value;
  if(!date){preview.hidden=true;return;}
- if(formAllDay()){const r=readAllDayField(),due=allDayDue({date,time:'',allDayReminder:r});preview.hidden=false;preview.replaceChildren(element('div','','All day · no start or end time'),element('div','timing-notice',r===false?'Choose a valid notification time':r?.mode==='default'?'Notification: Google Calendar default':r?.mode==='google'?'Notification: managed in Google Calendar':Number.isFinite(due)?'Notification: '+displayTiming(date,due):'Notification: off'));return;}
+ if(formAllDay()){const r=readAllDayField(),due=allDayDue({date,time:'',allDayReminder:r});preview.hidden=false;preview.replaceChildren(element('div','','All day · no start or end time'),element('div','timing-notice',r===false?'Choose a valid notification time':r?.mode==='default'?'Notification: Google Calendar default':r?.mode==='google'?'Notification: managed in Google Calendar':Number.isFinite(due)?'Notification: '+displayTiming(date,due)+(r.phone==='default'?' (Google matching default required)':r.days===0&&r.time!=='00:00'?' (set phone time in Google)':''):'Notification: off'));return;}
  const start=eventStart({date,time});
  if(!Number.isFinite(start)){preview.hidden=true;return;}
  const duration=readDurationField(),notice=readReminderField();

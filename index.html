@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16182f"><title>Star Calendar</title><link rel="stylesheet" href="style.css?v=all-day-5"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16182f"><title>Star Calendar</title><link rel="stylesheet" href="style.css?v=all-day-phone-6"></head>
 <body>
 <main class="app">
 <nav class="toolbar" aria-label="Calendar controls">
@@ -27,7 +27,8 @@
 <div class="reminder-field"><div id="timed-reminder-fields"><label>Remind me<select id="event-reminder"><option value="none">No reminder</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30" selected>30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option><option value="custom">Custom minutes before</option></select></label><label id="custom-reminder-field" hidden>Minutes before<input type="number" id="custom-reminder" min="0" max="10080" step="1" value="30"></label><span class="field-help" id="reminder-help">Choose a time to enable reminders.</span></div>
 <div id="all-day-reminder-fields" hidden><label>All-day notification<select id="all-day-reminder-mode"><option value="none">No notification</option><option value="default">Use Google Calendar's all-day notifications</option><option value="custom">Choose notification day and time</option><option value="google">Keep notification set in Google Calendar</option></select></label>
 <div id="all-day-custom-fields" hidden><label>Notification day<select id="all-day-notice-days"><option value="0">Day of the event</option><option value="1">The day before</option><option value="2">2 days before</option><option value="7">1 week before</option></select></label><label>Notification time<span class="native-picker-box"><input id="all-day-notice-time" type="time" value="09:00"></span></label></div>
-<p class="field-help" id="all-day-reminder-help"></p><button id="all-day-google-open" type="button" hidden>Open Google Calendar notification settings</button></div><div id="timing-preview" class="timing-preview" aria-live="polite" hidden></div></div>
+<div id="all-day-phone-fields" hidden><label>Phone notification<select id="all-day-phone-mode"><option value="default">Use matching Google all-day default</option><option value="manual">Set this specific time in Google Calendar</option></select></label></div>
+<p class="field-help" id="all-day-reminder-help"></p><button id="all-day-google-open" type="button" hidden>Open Google Calendar</button><button id="all-day-event-open" type="button" hidden>Open this event in Google Calendar</button><p class="field-help" id="all-day-sync-detail" hidden></p></div><div id="timing-preview" class="timing-preview" aria-live="polite" hidden></div></div>
 <label>Event notes<textarea id="event-notes" rows="3" maxlength="3000" placeholder="Write anything you want to remember…"></textarea></label>
 <div class="photo-label"><strong>Images</strong><span>Choose photos to display directly on the calendar.</span></div>
 <div id="image-previews" class="image-previews"></div>
@@ -53,9 +54,9 @@
 </div></dialog>
 <input type="file" id="sticker-file" accept="image/*" multiple hidden>
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
-<script src="script.js?v=all-day-5" defer></script>
-<script src="reminders.js?v=all-day-5" defer></script>
-<script src="windows-sync.js?v=all-day-5" defer></script>
+<script src="script.js?v=all-day-phone-6" defer></script>
+<script src="reminders.js?v=all-day-phone-6" defer></script>
+<script src="windows-sync.js?v=all-day-phone-6" defer></script>
 <script src="google-config.js" defer></script>
-<script src="google-sync.js?v=all-day-5" defer></script>
+<script src="google-sync.js?v=all-day-phone-6" defer></script>
 </body></html>

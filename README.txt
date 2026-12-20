@@ -104,3 +104,10 @@ ALL-DAY EVENTS
 Use the All-day event checkbox and the All-day notification controls.
 See ALL-DAY-NOTIFICATIONS.txt for the Google default, custom timing,
 and manual same-day phone reminder options. No extra API/server needed.
+
+SAME-DAY PHONE REMINDER FIX
+If you want all-day alerts at a regular time (e.g. 9 PM), set that default
+for the purple Star Calendar in Google Calendar. In the website's custom
+all-day notification settings, select Use matching Google all-day default.
+For different per-event clock times, use the direct Google event link and
+set the notification there. See ALL-DAY-NOTIFICATIONS.txt.
